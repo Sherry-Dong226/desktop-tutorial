@@ -1,0 +1,192 @@
+package com.maison.dining.data
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface DishDao {
+    @Query("SELECT * FROM dishes ORDER BY category, createdAt")
+    fun observeAll(): Flow<List<Dish>>
+
+    @Query("SELECT * FROM dishes WHERE available = 1 ORDER BY category, createdAt")
+    fun observeAvailable(): Flow<List<Dish>>
+
+    @Query("SELECT * FROM dishes WHERE available = 1 ORDER BY category, createdAt")
+    suspend fun availableList(): List<Dish>
+
+    @Query("SELECT * FROM dishes WHERE id = :id")
+    suspend fun find(id: String): Dish?
+
+    @Query("SELECT * FROM dishes WHERE id IN (:ids)")
+    suspend fun findAll(ids: List<String>): List<Dish>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(dish: Dish)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(dishes: List<Dish>)
+
+    @Update
+    suspend fun update(dish: Dish)
+
+    @Delete
+    suspend fun delete(dish: Dish)
+
+    @Query("DELETE FROM dishes WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("SELECT COUNT(*) FROM dishes")
+    suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM dishes WHERE available = 1")
+    suspend fun availableCount(): Int
+
+    @Query("DELETE FROM dishes")
+    suspend fun clear()
+}
+
+@Dao
+interface CartDao {
+    @Transaction
+    @Query("SELECT * FROM cart_items")
+    fun observeLines(): Flow<List<CartLine>>
+
+    @Transaction
+    @Query("SELECT * FROM cart_items")
+    suspend fun lines(): List<CartLine>
+
+    @Query("SELECT COALESCE(SUM(qty), 0) FROM cart_items")
+    fun observeQty(): Flow<Int>
+
+    @Query("SELECT * FROM cart_items WHERE dishId = :dishId")
+    suspend fun find(dishId: String): CartItem?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: CartItem)
+
+    @Query("DELETE FROM cart_items WHERE dishId = :dishId")
+    suspend fun remove(dishId: String)
+
+    @Query("DELETE FROM cart_items")
+    suspend fun clear()
+}
+
+@Dao
+interface OrderDao {
+    @Transaction
+    @Query("SELECT * FROM orders ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<OrderWithItems>>
+
+    @Transaction
+    @Query("SELECT * FROM orders WHERE id = :id")
+    fun observeOne(id: Long): Flow<OrderWithItems?>
+
+    @Transaction
+    @Query("SELECT * FROM orders WHERE id = :id")
+    suspend fun find(id: Long): OrderWithItems?
+
+    @Insert
+    suspend fun insert(order: Order): Long
+
+    @Insert
+    suspend fun insertItems(items: List<OrderItem>)
+
+    @Query("UPDATE orders SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String)
+
+    @Query("DELETE FROM orders WHERE id = :id")
+    suspend fun deleteOrder(id: Long)
+
+    @Query("DELETE FROM order_items WHERE orderId = :id")
+    suspend fun deleteItems(id: Long)
+
+    @Query("SELECT COUNT(*) FROM orders")
+    fun observeOrderCount(): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(total), 0) FROM orders WHERE status != '已取消'")
+    fun observeRevenue(): Flow<Int>
+
+    @Query("SELECT dishName, SUM(qty) AS qty FROM order_items GROUP BY dishName ORDER BY qty DESC LIMIT 3")
+    fun observeTopDishes(): Flow<List<DishSales>>
+
+    @Query("DELETE FROM orders")
+    suspend fun clearOrders()
+
+    @Query("DELETE FROM order_items")
+    suspend fun clearItems()
+}
+
+@Dao
+interface ReservationDao {
+    @Query("SELECT * FROM reservations ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<Reservation>>
+
+    @Insert
+    suspend fun insert(reservation: Reservation): Long
+
+    @Query("UPDATE reservations SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String)
+
+    @Query("DELETE FROM reservations WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT COUNT(*) FROM reservations WHERE status = '待到店'")
+    fun observeWaitingCount(): Flow<Int>
+
+    @Query("DELETE FROM reservations")
+    suspend fun clear()
+}
+
+@Dao
+interface MemberDao {
+    @Query("SELECT * FROM members WHERE id = 1")
+    fun observe(): Flow<Member?>
+
+    @Query("SELECT * FROM members WHERE id = 1")
+    suspend fun get(): Member?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(member: Member)
+
+    @Query("UPDATE members SET points = MAX(0, points + :points), totalSpend = MAX(0, totalSpend + :spend) WHERE id = 1")
+    suspend fun addPoints(points: Int, spend: Int)
+
+    @Query("UPDATE members SET name = :name, phone = :phone WHERE id = 1")
+    suspend fun updateProfile(name: String, phone: String)
+
+    @Query("DELETE FROM members")
+    suspend fun clear()
+}
+
+@Dao
+interface AiLogDao {
+    @Query("SELECT * FROM ai_logs ORDER BY createdAt DESC LIMIT 50")
+    fun observe(): Flow<List<AiLog>>
+
+    @Insert
+    suspend fun insert(log: AiLog): Long
+
+    @Query("DELETE FROM ai_logs")
+    suspend fun clear()
+}
+
+@Dao
+interface SettingDao {
+    @Query("SELECT * FROM settings")
+    fun observeAll(): Flow<List<Setting>>
+
+    @Query("SELECT value FROM settings WHERE key = :key")
+    suspend fun get(key: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(setting: Setting)
+
+    @Query("DELETE FROM settings")
+    suspend fun clear()
+}

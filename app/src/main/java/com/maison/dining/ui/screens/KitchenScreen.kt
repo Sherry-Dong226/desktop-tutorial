@@ -1,0 +1,447 @@
+package com.maison.dining.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Kitchen
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.data.Categories
+import com.maison.dining.data.Dish
+import com.maison.dining.ui.ChoiceChip
+import com.maison.dining.ui.DishArtwork
+import com.maison.dining.ui.EmptyState
+import com.maison.dining.ui.GoldButton
+import com.maison.dining.ui.MaisonTopBar
+import com.maison.dining.ui.SmallTag
+import com.maison.dining.ui.money
+import com.maison.dining.ui.rememberRepository
+import com.maison.dining.ui.theme.MaisonGold
+import com.maison.dining.ui.theme.MaisonMuted
+import kotlinx.coroutines.launch
+
+@Composable
+fun KitchenScreen(onBack: () -> Unit) {
+    val repository = rememberRepository()
+    val dishes by repository.dishes.collectAsStateWithLifecycle(emptyList())
+    val scope = rememberCoroutineScope()
+
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<Dish?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Dish?>(null) }
+
+    val filtered = dishes.filter {
+        query.isBlank() ||
+            it.name.contains(query, true) ||
+            it.nameEn.contains(query, true) ||
+            Categories.label(it.category).contains(query, true)
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        MaisonTopBar(
+            title = "后厨管理",
+            subtitle = "KITCHEN",
+            onBack = onBack,
+            actions = {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(MaisonGold)
+                        .clickable { creating = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = "新增菜品",
+                        tint = androidx.compose.ui.graphics.Color(0xFF1A1409)
+                    )
+                }
+            }
+        )
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            singleLine = true,
+            placeholder = { Text("搜索菜品 / 分类", color = MaisonMuted, style = MaterialTheme.typography.bodyMedium) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = MaisonMuted) },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaisonGold.copy(alpha = 0.6f),
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                cursorColor = MaisonGold
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+        )
+
+        if (filtered.isEmpty()) {
+            EmptyState(
+                icon = Icons.Filled.Kitchen,
+                title = if (dishes.isEmpty()) "还没有菜品" else "没有匹配的菜品",
+                description = if (dishes.isEmpty()) {
+                    "点右上角「+」添加第一道菜，保存后会立刻出现在菜单里。"
+                } else {
+                    "换个关键词试试，或者清空搜索。"
+                },
+                actionText = if (dishes.isEmpty()) "新增菜品" else "清空搜索",
+                onAction = {
+                    if (dishes.isEmpty()) creating = true else query = ""
+                }
+            )
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filtered, key = { it.id }) { dish ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DishArtwork(dish, Modifier.size(52.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = dish.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                if (dish.signature) {
+                                    Spacer(Modifier.width(6.dp))
+                                    SmallTag("招牌", MaisonGold)
+                                }
+                                if (!dish.available) {
+                                    Spacer(Modifier.width(6.dp))
+                                    SmallTag("已下架", MaterialTheme.colorScheme.error)
+                                }
+                            }
+                            Text(
+                                text = "${Categories.label(dish.category)} · ${money(dish.price)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaisonMuted
+                            )
+                        }
+                        Switch(
+                            checked = dish.available,
+                            onCheckedChange = { checked ->
+                                scope.launch { repository.saveDish(dish.copy(available = checked)) }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = androidx.compose.ui.graphics.Color(0xFF1A1409),
+                                checkedTrackColor = MaisonGold,
+                                uncheckedThumbColor = MaisonMuted,
+                                uncheckedTrackColor = MaterialTheme.colorScheme.outline
+                            )
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Column {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable { editing = dish },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.Edit,
+                                    contentDescription = "编辑",
+                                    tint = MaisonMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable { pendingDelete = dish },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    contentDescription = "删除",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (creating) {
+        DishEditorDialog(
+            dish = Dish(
+                id = "",
+                name = "",
+                nameEn = "",
+                category = Categories.MAIN,
+                price = 0,
+                description = "",
+                tags = "",
+                available = true,
+                signature = false
+            ),
+            isNew = true,
+            onDismiss = { creating = false },
+            onSave = { newDish ->
+                scope.launch {
+                    repository.saveDish(
+                        newDish.copy(id = "d" + System.currentTimeMillis().toString(36))
+                    )
+                    creating = false
+                }
+            }
+        )
+    }
+
+    editing?.let { dish ->
+        DishEditorDialog(
+            dish = dish,
+            isNew = false,
+            onDismiss = { editing = null },
+            onSave = { updated ->
+                scope.launch {
+                    repository.saveDish(updated)
+                    editing = null
+                }
+            }
+        )
+    }
+
+    pendingDelete?.let { dish ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            title = { Text("删除「${dish.name}」？", color = MaterialTheme.colorScheme.onBackground) },
+            text = { Text("删除后菜单里不再显示，历史订单里的记录会保留。", color = MaisonMuted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { repository.deleteDish(dish.id) }
+                    pendingDelete = null
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("取消", color = MaisonMuted) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DishEditorDialog(
+    dish: Dish,
+    isNew: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (Dish) -> Unit
+) {
+    var name by remember { mutableStateOf(dish.name) }
+    var nameEn by remember { mutableStateOf(dish.nameEn) }
+    var category by remember { mutableStateOf(dish.category) }
+    var priceText by remember { mutableStateOf(if (dish.price > 0) dish.price.toString() else "") }
+    var description by remember { mutableStateOf(dish.description) }
+    var tags by remember { mutableStateOf(dish.tags) }
+    var available by remember { mutableStateOf(dish.available) }
+    var signature by remember { mutableStateOf(dish.signature) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        title = {
+            Text(
+                text = if (isNew) "新增菜品" else "编辑菜品",
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 4.dp)
+            ) {
+                EditorField("名称", name) { name = it.take(20) }
+                Spacer(Modifier.height(10.dp))
+                EditorField("英文名", nameEn) { nameEn = it.take(40) }
+                Spacer(Modifier.height(10.dp))
+                Text("分类", style = MaterialTheme.typography.bodySmall, color = MaisonMuted)
+                Spacer(Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(Categories.ordered) { key ->
+                        ChoiceChip(Categories.label(key), category == key) { category = key }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                EditorField("价格（元）", priceText, KeyboardType.Number) {
+                    priceText = it.filter { ch -> ch.isDigit() }.take(6)
+                }
+                Spacer(Modifier.height(10.dp))
+                EditorField("描述", description, multiline = true) { description = it.take(80) }
+                Spacer(Modifier.height(10.dp))
+                EditorField("标签（逗号分隔）", tags) { tags = it.take(60) }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "在售",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = available,
+                        onCheckedChange = { available = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = androidx.compose.ui.graphics.Color(0xFF1A1409),
+                            checkedTrackColor = MaisonGold,
+                            uncheckedThumbColor = MaisonMuted,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.outline
+                        )
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "设为招牌菜",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = signature,
+                        onCheckedChange = { signature = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = androidx.compose.ui.graphics.Color(0xFF1A1409),
+                            checkedTrackColor = MaisonGold,
+                            uncheckedThumbColor = MaisonMuted,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.outline
+                        )
+                    )
+                }
+                if (error != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = error!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            GoldButton(
+                text = "保存",
+                onClick = {
+                    val price = priceText.toIntOrNull() ?: 0
+                    when {
+                        name.isBlank() -> error = "请填写菜品名称"
+                        price <= 0 -> error = "请填写正确的价格"
+                        else -> onSave(
+                            dish.copy(
+                                name = name.trim(),
+                                nameEn = nameEn.trim(),
+                                category = category,
+                                price = price,
+                                description = description.trim(),
+                                tags = tags.trim(),
+                                available = available,
+                                signature = signature
+                            )
+                        )
+                    }
+                }
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消", color = MaisonMuted) }
+        }
+    )
+}
+
+@Composable
+private fun EditorField(
+    label: String,
+    value: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    multiline: Boolean = false,
+    onChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label, color = MaisonMuted) },
+        singleLine = !multiline,
+        minLines = if (multiline) 2 else 1,
+        shape = RoundedCornerShape(12.dp),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            imeAction = ImeAction.Next
+        ),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaisonGold,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedTextColor = MaterialTheme.colorScheme.onBackground,
+            unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+            cursorColor = MaisonGold
+        )
+    )
+}

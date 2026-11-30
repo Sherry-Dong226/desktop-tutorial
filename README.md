@@ -1,0 +1,100 @@
+# MAISON 私宴 · 高端餐厅数字化平台（Android）
+
+MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅的「点餐、订座、会员、后厨管理」做成本地可用的闭环，并用 **AI 侍酒师** 根据人数、预算、口味与忌口，从门店在售菜单中生成一套可解释的套餐。
+
+- 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
+- 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
+- AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志
+- 安装包：`release/MAISON-私宴-v1.0.0.apk`（签名版，见 Release 页）
+
+## 功能模块
+
+| 模块 | 主要功能 |
+| --- | --- |
+| 点餐与订单 | 分类浏览 / 搜索、购物车增删改、备注、堂食或外带、下单、订单列表与详情、订单状态流转、取消与删除 |
+| AI 侍酒师 | 填写用餐条件 → 调用大模型 → 结构化套餐（含每道菜推荐理由与配饮）→ 一键加入购物车 → 下单；支持多轮「再调一版」；调用日志可查 |
+| 订座 | 3 家门店、日期 / 时段 / 人数 / 备注，提交后本地保存，可标记到店或取消 |
+| 会员 | 积分、累计消费、等级（Maison / Signature / L'Étoile）与升级进度，会员资料可编辑 |
+| 后厨管理 | 菜品新增 / 编辑 / 删除 / 上下架 / 设为招牌，改动立即反映到菜单 |
+| 设置 | AI 接口地址、API Key、模型名；连接测试；清空 AI 记录；重置示例数据 |
+
+## 本地数据（Room，8 张表）
+
+`dishes`、`cart_items`、`orders`、`order_items`、`reservations`、`members`、`ai_logs`、`settings`
+
+首次启动自动写入 18 道示例菜与 1 位会员，之后所有数据都从数据库读写。
+
+## AI 流程
+
+1. 用户在「AI 侍酒师」填写人数、人均预算、场合、口味、忌口；
+2. 应用从 Room 读取**在售菜单**，把菜单 id 与偏好一起发给模型，要求只返回 JSON；
+3. 模型返回 `{title, summary, courses[{dishId, reason}], wineId, pairing, tips}`；
+4. 应用校验 `dishId` 必须存在，价格由本地菜单计算（不信任模型给出的价格）；
+5. 解析失败会自动补一次纠正提示；网络 / 鉴权失败给出明确提示并可重试；
+6. 每次调用（成功或失败）写入 `ai_logs`，记录模型、耗时与错误。
+
+## 构建
+
+要求：JDK 17+、Android SDK Platform 34、Build Tools 34.0.0。
+
+```bash
+# 1. 配置 SDK 路径
+echo "sdk.dir=/path/to/Android/Sdk" > local.properties
+
+# 2. 调试包
+./gradlew assembleDebug
+
+# 3. 签名 Release 包（可选）
+#    在项目根目录创建 keystore.properties 并放入自己的签名文件
+./gradlew assembleRelease
+```
+
+`keystore.properties` 与 `*.jks` 已在 `.gitignore` 中，不会提交到仓库。
+
+## 配置 AI
+
+进入「我的 → 设置与关于 → AI 服务」：
+
+- Base URL：`https://api.deepseek.com/v1`
+- 模型：`deepseek-chat`
+- API Key：填写你自己的 DeepSeek Key（只保存在本机 `settings` 表）
+
+也可以使用任意 OpenAI 兼容服务（通义千问、Kimi、硅基流动等）。
+
+### 无 Key 联调
+
+仓库附带一个本地模拟服务：
+
+```bash
+python3 tools/mock_ai_server.py 8901
+```
+
+模拟器里把 Base URL 填 `http://10.0.2.2:8901/v1`，真机填写电脑的局域网 IP。
+
+## 目录结构
+
+```
+app/src/main/java/com/maison/dining/
+├── data/            # Room 实体、DAO、数据库、仓库、AI 客户端、种子数据
+├── ui/              # 导航、通用组件、各业务页面
+│   ├── screens/     # 首页 / 菜单 / 购物车 / 订单 / AI / 订座 / 会员 / 后厨 / 设置
+│   ├── theme/       # 深黑 + 暖金设计系统
+│   └── vm/          # AI 侍酒师状态机
+└── util/            # 系统通知
+docs/                # 作品说明文档、AI 使用说明、演示视频脚本
+tools/               # 本地模拟 AI 服务
+```
+
+## 文档
+
+- [作品说明文档](docs/作品说明文档.md)
+- [AI 使用说明](docs/AI使用说明.md)
+- [演示视频脚本](docs/演示视频脚本.md)
+
+## 版本
+
+- v1.0.0：点餐、订单、订座、会员、后厨管理、AI 侍酒师、设置
+- v1.1.0：AI 多轮调整、菜单搜索与空状态、数据看板
+- v1.2.0：异常处理与体验打磨、签名安装包与文档
+
+> 本项目为个人独立完成的课程标志性成果，UI 与业务逻辑均按 MAISON 品牌规范实现，未搬运他人项目。
