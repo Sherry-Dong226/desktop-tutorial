@@ -11,13 +11,25 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DishDao {
-    @Query("SELECT * FROM dishes ORDER BY category, createdAt")
+    @Query(
+        "SELECT * FROM dishes ORDER BY " +
+            "CASE category WHEN 'starter' THEN 0 WHEN 'main' THEN 1 WHEN 'steak' THEN 2 " +
+            "WHEN 'dessert' THEN 3 WHEN 'drink' THEN 4 ELSE 5 END, createdAt"
+    )
     fun observeAll(): Flow<List<Dish>>
 
-    @Query("SELECT * FROM dishes WHERE available = 1 ORDER BY category, createdAt")
+    @Query(
+        "SELECT * FROM dishes WHERE available = 1 ORDER BY " +
+            "CASE category WHEN 'starter' THEN 0 WHEN 'main' THEN 1 WHEN 'steak' THEN 2 " +
+            "WHEN 'dessert' THEN 3 WHEN 'drink' THEN 4 ELSE 5 END, createdAt"
+    )
     fun observeAvailable(): Flow<List<Dish>>
 
-    @Query("SELECT * FROM dishes WHERE available = 1 ORDER BY category, createdAt")
+    @Query(
+        "SELECT * FROM dishes WHERE available = 1 ORDER BY " +
+            "CASE category WHEN 'starter' THEN 0 WHEN 'main' THEN 1 WHEN 'steak' THEN 2 " +
+            "WHEN 'dessert' THEN 3 WHEN 'drink' THEN 4 ELSE 5 END, createdAt"
+    )
     suspend fun availableList(): List<Dish>
 
     @Query("SELECT * FROM dishes WHERE id = :id")

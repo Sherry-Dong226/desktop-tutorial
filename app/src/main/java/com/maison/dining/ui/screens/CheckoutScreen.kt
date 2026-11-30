@@ -173,7 +173,8 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
                     error = null
                     scope.launch {
                         try {
-                            val orderId = repository.placeOrder(mode = mode, note = note, source = "手动点餐")
+                            val source = repository.pendingOrderSource()
+                            val orderId = repository.placeOrder(mode = mode, note = note, source = source)
                             Notifications.orderPlaced(context, orderId)
                             submitting = false
                             onPlaced(orderId)

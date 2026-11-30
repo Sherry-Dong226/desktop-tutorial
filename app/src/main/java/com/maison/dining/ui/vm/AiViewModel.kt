@@ -174,6 +174,7 @@ class AiViewModel(
             repository.clearCart()
             plan.courses.forEach { repository.addToCart(it.dishId, 1) }
             plan.wine?.let { repository.addToCart(it.dishId, 1) }
+            repository.setPendingOrderSource(com.maison.dining.data.SettingsKeys.SOURCE_AI)
             onDone()
         }
     }

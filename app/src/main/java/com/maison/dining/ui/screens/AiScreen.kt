@@ -266,11 +266,13 @@ fun AiScreen(onOpenSettings: () -> Unit, onGoCart: () -> Unit) {
             state.plan?.let { plan ->
                 item {
                     Spacer(Modifier.height(18.dp))
-                    SectionHeader(
-                        title = "为你搭配的方案",
-                        eyebrow = "PROPOSAL",
-                        trailing = { SmallTag("AI 生成", MaisonGold) }
-                    )
+                    Row(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        SectionHeader(
+                            title = "为你搭配的方案",
+                            eyebrow = "PROPOSAL",
+                            trailing = { SmallTag("AI 生成", MaisonGold) }
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
                 }
 

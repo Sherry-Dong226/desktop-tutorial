@@ -161,7 +161,15 @@ fun MenuScreen(onOpenCart: () -> Unit) {
                     DishRow(
                         dish = dish,
                         qty = qtyMap[dish.id] ?: 0,
-                        onAdd = { scope.launch { repository.addToCart(dish.id, 1) } },
+                        onAdd = {
+                            scope.launch {
+                                repository.addToCart(
+                                    dish.id,
+                                    1,
+                                    source = com.maison.dining.data.SettingsKeys.SOURCE_MANUAL
+                                )
+                            }
+                        },
                         onMinus = { scope.launch { repository.addToCart(dish.id, -1) } }
                     )
                 }

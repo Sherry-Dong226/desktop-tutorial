@@ -174,6 +174,9 @@ object SettingsKeys {
     const val AI_BASE_URL = "ai_base_url"
     const val AI_API_KEY = "ai_api_key"
     const val AI_MODEL = "ai_model"
+    const val PENDING_ORDER_SOURCE = "pending_order_source"
     const val DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
     const val DEFAULT_MODEL = "deepseek-chat"
+    const val SOURCE_MANUAL = "手动点餐"
+    const val SOURCE_AI = "AI 套餐"
 }

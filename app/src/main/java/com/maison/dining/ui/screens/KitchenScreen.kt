@@ -60,6 +60,7 @@ import com.maison.dining.ui.EmptyState
 import com.maison.dining.ui.GoldButton
 import com.maison.dining.ui.MaisonTopBar
 import com.maison.dining.ui.SmallTag
+import com.maison.dining.ui.StatTile
 import com.maison.dining.ui.money
 import com.maison.dining.ui.rememberRepository
 import com.maison.dining.ui.theme.MaisonGold
@@ -70,6 +71,9 @@ import kotlinx.coroutines.launch
 fun KitchenScreen(onBack: () -> Unit) {
     val repository = rememberRepository()
     val dishes by repository.dishes.collectAsStateWithLifecycle(emptyList())
+    val orderCount by repository.orderCount.collectAsStateWithLifecycle(0)
+    val revenue by repository.revenue.collectAsStateWithLifecycle(0)
+    val topDishes by repository.topDishes.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
 
     var query by remember { mutableStateOf("") }
@@ -106,6 +110,24 @@ fun KitchenScreen(onBack: () -> Unit) {
                 }
             }
         )
+
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("累计订单", "$orderCount", Modifier.weight(1f))
+                StatTile("营业额", money(revenue), Modifier.weight(1f))
+                StatTile("在售菜品", "${dishes.count { it.available }}", Modifier.weight(1f))
+            }
+            if (topDishes.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "销量 Top3：" + topDishes.joinToString(" · ") { "${it.dishName}×${it.qty}" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaisonMuted
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
 
         OutlinedTextField(
             value = query,

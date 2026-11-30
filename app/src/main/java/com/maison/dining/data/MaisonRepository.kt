@@ -58,6 +58,9 @@ class MaisonRepository(private val db: AppDatabase) {
         if (settingDao.get(SettingsKeys.AI_API_KEY) == null) {
             settingDao.put(Setting(SettingsKeys.AI_API_KEY, ""))
         }
+        if (settingDao.get(SettingsKeys.PENDING_ORDER_SOURCE) == null) {
+            settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, SettingsKeys.SOURCE_MANUAL))
+        }
     }
 
     /* ---------------- 菜品 ---------------- */
@@ -79,11 +82,22 @@ class MaisonRepository(private val db: AppDatabase) {
 
     /* ---------------- 购物车 ---------------- */
 
-    suspend fun addToCart(dishId: String, delta: Int = 1) {
+    suspend fun addToCart(dishId: String, delta: Int = 1, source: String? = null) {
         val current = cartDao.find(dishId)
         val next = (current?.qty ?: 0) + delta
         if (next <= 0) cartDao.remove(dishId) else cartDao.upsert(CartItem(dishId, next))
+        if (source != null) {
+            settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, source))
+        }
     }
+
+    suspend fun setPendingOrderSource(source: String) {
+        settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, source))
+    }
+
+    suspend fun pendingOrderSource(): String =
+        settingDao.get(SettingsKeys.PENDING_ORDER_SOURCE).orEmpty()
+            .ifBlank { SettingsKeys.SOURCE_MANUAL }
 
     suspend fun setCartQty(dishId: String, qty: Int) {
         if (qty <= 0) cartDao.remove(dishId) else cartDao.upsert(CartItem(dishId, qty))
@@ -126,6 +140,7 @@ class MaisonRepository(private val db: AppDatabase) {
         )
         cartDao.clear()
         memberDao.addPoints(points, total)
+        settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, SettingsKeys.SOURCE_MANUAL))
         orderId
     }
 
