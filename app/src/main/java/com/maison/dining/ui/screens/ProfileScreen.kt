@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.BuildConfig
 import com.maison.dining.data.Member
 import com.maison.dining.data.MemberLevel
 import com.maison.dining.ui.MaisonCard
@@ -134,7 +135,7 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
 
         item {
             Text(
-                text = "数据保存在本机 Room 数据库 · MAISON v1.0",
+                text = "数据保存在本机 Room 数据库 · MAISON v${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaisonMuted,
                 modifier = Modifier

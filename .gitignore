@@ -13,3 +13,4 @@ captures/
 .tools/
 __pycache__/
 *.pyc
+.kotlin/

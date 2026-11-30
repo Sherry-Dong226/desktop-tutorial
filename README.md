@@ -1,5 +1,7 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
+> 《数智编程技术基础及应用》个人标志性成果 · 作者：董馨然 · 学号：1025007566 · 仓库：https://github.com/Sherry-Dong226/desktop-tutorial
+
 MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅的「点餐、订座、会员、后厨管理」做成本地可用的闭环，并用 **AI 侍酒师** 根据人数、预算、口味与忌口，从门店在售菜单中生成一套可解释的套餐。
 
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
@@ -11,7 +13,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 
 | 模块 | 主要功能 |
 | --- | --- |
-| 点餐与订单 | 分类浏览 / 搜索、购物车增删改、备注、堂食或外带、下单、订单列表与详情、订单状态流转、取消与删除 |
+| 点餐与订单 | 分类浏览 / 搜索、菜品实拍图（16 张本地图，覆盖 18 道菜）、购物车增删改、备注、堂食或外带、下单、订单列表与详情、订单状态流转、取消与删除 |
 | AI 侍酒师 | 填写用餐条件 → 调用大模型 → 结构化套餐（含每道菜推荐理由与配饮）→ 一键加入购物车 → 下单；支持多轮「再调一版」；调用日志可查 |
 | 订座 | 3 家门店、日期 / 时段 / 人数 / 备注，提交后本地保存，可标记到店或取消 |
 | 会员 | 积分、累计消费、等级（Maison / Signature / L'Étoile）与升级进度，会员资料可编辑 |
@@ -22,7 +24,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 
 `dishes`、`cart_items`、`orders`、`order_items`、`reservations`、`members`、`ai_logs`、`settings`
 
-首次启动自动写入 18 道示例菜与 1 位会员，之后所有数据都从数据库读写。
+首次启动自动写入 18 道示例菜（含 `assets/images/dishes` 下的 16 张菜品实拍图）与 1 位会员，之后所有数据都从数据库读写。
 
 ## AI 流程
 
@@ -95,12 +97,12 @@ tools/               # 本地模拟 AI 服务
 
 ## 发布到 GitHub
 
-仓库已初始化并包含三轮迭代提交（v1.0.0 / v1.1.0 / v1.2.0）。推送到你自己的 GitHub 账号：
+仓库已初始化并包含三轮迭代提交（v1.0.0 / v1.1.0 / v1.2.0），当前托管在 `https://github.com/Sherry-Dong226/desktop-tutorial`。如需推送到别的仓库：
 
 ```bash
-# 1. 在 GitHub 网页新建空仓库（不要勾选 README），建议仓库名：maison-android
-# 2. 关联远程并推送（把 <你的用户名> 换成你的 GitHub 用户名）
-git remote add origin https://github.com/<你的用户名>/maison-android.git
+# 1. 在 GitHub 网页新建空仓库（不要勾选 README）
+# 2. 关联远程并推送
+git remote add origin https://github.com/Sherry-Dong226/desktop-tutorial.git
 git branch -M main
 git push -u origin main
 ```
@@ -112,6 +114,6 @@ git push -u origin main
 
 - v1.0.0：点餐、订单、订座、会员、后厨管理、AI 侍酒师、设置
 - v1.1.0：AI 多轮调整、菜单搜索与空状态、数据看板
-- v1.2.0：异常处理与体验打磨、签名安装包与文档（`release/MAISON-私宴-v1.2.0.apk`）
+- v1.2.0：异常处理与体验打磨、菜品实拍配图（16 张图覆盖 18 道菜）与老库图片迁移、签名安装包与文档（`release/MAISON-私宴-v1.2.0.apk`）
 
-> 本项目为个人独立完成的课程标志性成果，UI 与业务逻辑均按 MAISON 品牌规范实现，未搬运他人项目。
+> 本项目为董馨然（学号 1025007566）个人独立完成的课程标志性成果，UI 与业务逻辑均按 MAISON 品牌规范实现，未搬运他人项目。

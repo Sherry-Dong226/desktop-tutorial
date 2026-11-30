@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 
 /* =========================================================================
-   数据表（共 7 张）
+   数据表（共 8 张）
    dishes        菜品
    cart_items    购物车
    orders        订单

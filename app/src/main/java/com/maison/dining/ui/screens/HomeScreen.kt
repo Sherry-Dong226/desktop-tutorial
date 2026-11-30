@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.BuildConfig
 import com.maison.dining.data.Categories
 import com.maison.dining.data.Dish
 import com.maison.dining.ui.GoldButton
@@ -132,7 +133,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 
         item {
             Text(
-                text = "MAISON · 数据保存在本机 · v1.0",
+                text = "MAISON · 数据保存在本机 · v${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaisonMuted,
                 modifier = Modifier
