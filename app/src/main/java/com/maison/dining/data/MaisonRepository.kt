@@ -46,6 +46,12 @@ class MaisonRepository(private val db: AppDatabase) {
         if (dishDao.count() == 0) {
             dishDao.upsertAll(SeedData.dishes())
         }
+        // 老版本升级：给已存在的示例菜品补上本地图片
+        SeedData.dishes().forEach { dish ->
+            if (dish.imageAsset.isNotBlank()) {
+                dishDao.fillImageAsset(dish.id, dish.imageAsset)
+            }
+        }
         if (memberDao.get() == null) {
             memberDao.upsert(SeedData.member())
         }

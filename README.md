@@ -5,7 +5,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
 - 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
 - AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志
-- 安装包：`release/MAISON-私宴-v1.0.0.apk`（签名版，见 Release 页）
+- 安装包：`release/MAISON-私宴-v1.2.0.apk`（签名版，见 Release 页）
 
 ## 功能模块
 
@@ -71,6 +71,8 @@ python3 tools/mock_ai_server.py 8901
 
 模拟器里把 Base URL 填 `http://10.0.2.2:8901/v1`，真机填写电脑的局域网 IP。
 
+模拟服务会读取应用发来的在售菜单，按人数/预算/口味/忌口随机搭配，所以每次生成结果不同；它仅用于联调，正式演示建议填真实 DeepSeek Key。
+
 ## 目录结构
 
 ```
@@ -91,10 +93,25 @@ tools/               # 本地模拟 AI 服务
 - [AI 使用说明](docs/AI使用说明.md)
 - [演示视频脚本](docs/演示视频脚本.md)
 
+## 发布到 GitHub
+
+仓库已初始化并包含三轮迭代提交（v1.0.0 / v1.1.0 / v1.2.0）。推送到你自己的 GitHub 账号：
+
+```bash
+# 1. 在 GitHub 网页新建空仓库（不要勾选 README），建议仓库名：maison-android
+# 2. 关联远程并推送（把 <你的用户名> 换成你的 GitHub 用户名）
+git remote add origin https://github.com/<你的用户名>/maison-android.git
+git branch -M main
+git push -u origin main
+```
+
+> `keystore.properties`、`*.jks`、`local.properties` 已在 `.gitignore` 中，签名文件不会上传。
+> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.2.0.apk`。
+
 ## 版本
 
 - v1.0.0：点餐、订单、订座、会员、后厨管理、AI 侍酒师、设置
 - v1.1.0：AI 多轮调整、菜单搜索与空状态、数据看板
-- v1.2.0：异常处理与体验打磨、签名安装包与文档
+- v1.2.0：异常处理与体验打磨、签名安装包与文档（`release/MAISON-私宴-v1.2.0.apk`）
 
 > 本项目为个人独立完成的课程标志性成果，UI 与业务逻辑均按 MAISON 品牌规范实现，未搬运他人项目。

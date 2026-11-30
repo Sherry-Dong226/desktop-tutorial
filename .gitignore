@@ -10,3 +10,6 @@ build/
 captures/
 .externalNativeBuild/
 .cxx/
+.tools/
+__pycache__/
+*.pyc

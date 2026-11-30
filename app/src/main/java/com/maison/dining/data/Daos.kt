@@ -59,6 +59,10 @@ interface DishDao {
     @Query("SELECT COUNT(*) FROM dishes WHERE available = 1")
     suspend fun availableCount(): Int
 
+    /** 老版本数据库升级后补齐菜品图片，只填空白记录，不覆盖用户自定义。 */
+    @Query("UPDATE dishes SET imageAsset = :asset WHERE id = :id AND imageAsset = ''")
+    suspend fun fillImageAsset(id: String, asset: String)
+
     @Query("DELETE FROM dishes")
     suspend fun clear()
 }

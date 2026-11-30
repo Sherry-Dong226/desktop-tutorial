@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -361,12 +362,21 @@ fun DishArtwork(dish: Dish, modifier: Modifier = Modifier.size(64.dp)) {
             .border(1.dp, tint.copy(alpha = 0.30f), RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = dish.name.take(1),
-            fontFamily = FontFamily.Serif,
-            fontSize = 24.sp,
-            color = tint
-        )
+        if (dish.imageAsset.isNotBlank()) {
+            AsyncImage(
+                model = "file:///android_asset/images/${dish.imageAsset}",
+                contentDescription = dish.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = dish.name.take(1),
+                fontFamily = FontFamily.Serif,
+                fontSize = 24.sp,
+                color = tint
+            )
+        }
     }
 }
 

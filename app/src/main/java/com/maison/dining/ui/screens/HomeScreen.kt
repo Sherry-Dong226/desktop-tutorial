@@ -327,12 +327,21 @@ private fun SignatureCard(dish: Dish, onClick: () -> Unit) {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = dish.name.take(1),
-                fontFamily = FontFamily.Serif,
-                fontSize = 40.sp,
-                color = tint
-            )
+            if (dish.imageAsset.isNotBlank()) {
+                coil.compose.AsyncImage(
+                    model = "file:///android_asset/images/${dish.imageAsset}",
+                    contentDescription = dish.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(
+                    text = dish.name.take(1),
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 40.sp,
+                    color = tint
+                )
+            }
         }
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
