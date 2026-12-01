@@ -1,7 +1,7 @@
 package com.maison.dining.data
 
 /**
- * 首次启动时的示例数据：41 道菜 + 1 位会员。
+ * 首次启动时的示例数据：40 道菜 + 1 位会员。
  * 之后所有数据都来自 Room 数据库，可增删改，不再是硬编码界面。
  * imageAsset 指向 assets/images 下的本地菜品图，离线也能显示。
  */
@@ -82,13 +82,6 @@ object SeedData {
             description = "45 天干式熟成战斧，1.2kg，双人份。",
             detail = "整块战斧在熟成柜里吊 45 天，水分蒸发约 20%，风味更集中。\n1.2kg 带骨上桌，炭火先封边再进烤箱，静置 8 分钟后桌边分切。\n骨边的肉最香，建议先切给同桌的长辈或主宾。",
             tags = "双人份,45天熟成,桌边分切", imageAsset = "dishes/tomahawk.jpg", signature = true
-        ),
-        Dish(
-            id = "k3", name = "菲力配黑松露汁", nameEn = "Filet de Bœuf",
-            category = Categories.STEAK, price = 308,
-            description = "240g 牛菲力，佩里戈黑松露汁。",
-            detail = "牛菲力取中段 240g，几乎不含筋膜，是整头牛最嫩的位置。\n铸铁锅两面煎上色，再进烤箱 4 分钟，中心保持五分熟。\n淋佩里戈黑松露熬的汁，酱汁收得稠，能稳稳挂在肉上。",
-            tags = "低脂,柔嫩", imageAsset = "dishes/"
         ),
         Dish(
             id = "k4", name = "干式熟成西冷", nameEn = "Sirloin Dry-Aged",
@@ -227,7 +220,7 @@ object SeedData {
             category = Categories.DRINK, price = 58,
             description = "金酒、柠檬与香槟，气泡细密，适合开场。",
             detail = "金酒、鲜榨柠檬汁和糖浆摇匀后滤入香槟杯，再补满干型起泡酒。\n柠檬皮的香气先出来，接着是金酒的杜松子和气泡的轻盈。\n酒精度不低但入口很顺，适合作为开场第一杯，配前菜和生蚝都好。",
-            tags = "含酒精,气泡", imageAsset = "dishes/negroni.jpg"
+            tags = "含酒精,气泡", imageAsset = "dishes/french75.jpg"
         ),
         Dish(
             id = "w6", name = "无酒精莫吉托", nameEn = "Mojito Sans Alcool",

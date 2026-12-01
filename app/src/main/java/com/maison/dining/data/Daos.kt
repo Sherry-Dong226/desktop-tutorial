@@ -63,6 +63,10 @@ interface DishDao {
     @Query("UPDATE dishes SET imageAsset = :asset WHERE id = :id AND imageAsset = ''")
     suspend fun fillImageAsset(id: String, asset: String)
 
+    /** 菜单改版时强制换成新版配图（会覆盖店长手动换的图，只在 menu_rev 升级时用）。 */
+    @Query("UPDATE dishes SET imageAsset = :asset WHERE id = :id")
+    suspend fun updateImageAsset(id: String, asset: String)
+
     /** 后厨「沽清」：卖完临时标记，菜单里仍显示但不可下单。 */
     @Query("UPDATE dishes SET price = :price WHERE id = :id")
     suspend fun updatePrice(id: String, price: Int)
