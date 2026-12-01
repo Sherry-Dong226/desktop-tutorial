@@ -95,6 +95,12 @@ class MaisonRepository(private val db: AppDatabase) {
                 dishDao.fillDetail(dish.id, dish.detail)
             }
         }
+        // 老版本升级：补上后来新增的菜品（按 id 判断，已在库里的保持不变）
+        val knownIds = dishDao.allDetails().map { it.id }.toHashSet()
+        val missing = SeedData.dishes().filter { it.id !in knownIds }
+        if (missing.isNotEmpty()) {
+            dishDao.upsertAll(missing)
+        }
         if (memberDao.get() == null) {
             memberDao.upsert(SeedData.member())
         }

@@ -1,7 +1,7 @@
 package com.maison.dining.data
 
 /**
- * 首次启动时的示例数据：18 道菜 + 1 位会员。
+ * 首次启动时的示例数据：40 道菜 + 1 位会员。
  * 之后所有数据都来自 Room 数据库，可增删改，不再是硬编码界面。
  * imageAsset 指向 assets/images 下的本地菜品图，离线也能显示。
  */
@@ -142,6 +142,169 @@ object SeedData {
             description = "12 年斯佩塞产区，配手切冰球。",
             detail = "12 年斯佩塞产区单一麦芽，果香与花蜜为主调，泥煤气息很轻。\n纯饮配手切冰球，冰球融化慢，能把酒精度一点点放下来。\n建议餐后上，配一小块黑巧克力。",
             tags = "含酒精,餐后", imageAsset = "dishes/whisky.jpg"
+        ),
+        /* ---------------- 前菜 · 新增 ---------------- */
+        Dish(
+            id = "s5", name = "香煎鹅肝配无花果", nameEn = "Foie Gras Poêlé",
+            category = Categories.STARTER, price = 168,
+            description = "厚切鹅肝两面煎脆，配无花果酱与布里欧修。",
+            detail = "鹅肝切 1.5 厘米厚，只用盐和胡椒调味，铸铁锅大火两面各煎 40 秒。\n外壳焦脆、里面还是奶油状，配无花果酱的酸甜解腻，布里欧修吸走多余的油脂。\n建议配一杯苏玳甜白，甜配油脂是法餐里最经典的一组。",
+            tags = "含脂肪肝,奶制品", imageAsset = "dishes/foieGras.jpg"
+        ),
+        Dish(
+            id = "s6", name = "烟熏三文鱼塔", nameEn = "Tartare de Saumon Fumé",
+            category = Categories.STARTER, price = 138,
+            description = "苏格兰三文鱼冷熏后手切，配莳萝奶油与酸豆。",
+            detail = "三文鱼冷熏 12 小时，只取中段，手切成 3 毫米的小丁，保留口感。\n拌莳萝、柠檬皮屑和一点第戎芥末，用圆模压成塔状，顶上放酸豆和鱼子。\n温度控制在 8℃ 左右上桌，配烤过的酸种面包片一起吃。",
+            tags = "生食,含海鲜", imageAsset = "dishes/salmonTartare.jpg"
+        ),
+
+        /* ---------------- 主菜 · 新增 ---------------- */
+        Dish(
+            id = "m5", name = "勃艮第红酒炖牛肉", nameEn = "Bœuf Bourguignon",
+            category = Categories.MAIN, price = 298,
+            description = "牛肋条与勃艮第红酒慢炖三小时，配小洋葱与蘑菇。",
+            detail = "牛肋条先煎上色，再用勃艮第黑皮诺、小牛高汤和番茄膏一起炖。\n小火三个小时，肉纤维一压就散，酱汁收到能挂勺，最后加入炒香的小洋葱和蘑菇。\n配土豆泥或乡村面包，把酱汁蘸干净才算吃完。",
+            tags = "含酒精,温热", imageAsset = "dishes/bourguignon.jpg"
+        ),
+        Dish(
+            id = "m6", name = "香草烤羊排", nameEn = "Carré d'Agneau",
+            category = Categories.MAIN, price = 368,
+            description = "新西兰羔羊排裹香草烤至五分，配迷迭香汁。",
+            detail = "整扇羔羊排先低温慢烤，出炉前裹上欧芹、百里香、蒜末和面包糠压成的香草脆壳。\n再回炉两分钟上色，静置五分钟切开，肉心保持粉红。\n迷迭香汁用羊骨和红酒收浓，配烤时蔬一起上。",
+            tags = "温热,羊肉", imageAsset = "dishes/lambRack.jpg"
+        ),
+        Dish(
+            id = "m7", name = "马赛鱼汤", nameEn = "Bouillabaisse",
+            category = Categories.MAIN, price = 258,
+            description = "五种海鱼与时蔬同煮，配蒜香面包与藏红花蛋黄酱。",
+            detail = "用岩鱼、鲂鱼、海鳗等五种鱼，加上番茄、茴香和橙皮，滚煮 40 分钟。\n汤色橙红透亮，藏红花的香气最先出来，接着是茴香的清甜。\n配烤过的蒜香面包和一块 rouille 蛋黄酱，抹在面包上再蘸汤。",
+            tags = "含海鲜,温热", imageAsset = "dishes/bouillabaisse.jpg"
+        ),
+        Dish(
+            id = "m8", name = "香草黄油焗蜗牛", nameEn = "Escargots à la Bourguignonne",
+            category = Categories.MAIN, price = 148,
+            description = "勃艮第蜗牛配欧芹蒜香黄油，焗到黄油起泡。",
+            detail = "蜗牛提前用香草高汤煮软，回填蜗牛壳，塞满欧芹、大蒜和黄油打的香草黄油。\n高温焗到黄油冒泡、表面微焦，趁烫上桌。\n用配套的小叉取出蜗牛，剩下的黄油别浪费，蘸面包最好吃。",
+            tags = "含贝类,含奶制品", imageAsset = "dishes/escargot.jpg"
+        ),
+        Dish(
+            id = "m9", name = "牛肝菌烩饭", nameEn = "Risotto aux Cèpes",
+            category = Categories.MAIN, price = 208,
+            description = "卡纳罗利米慢烩牛肝菌，出锅拌帕玛森与黄油。",
+            detail = "卡纳罗利米先用干白炒香，再一勺一勺加牛肝菌高汤，边加边搅 18 分钟。\n牛肝菌单独煎香后拌进去，保住菌子的香气和嚼劲。\n出锅前关火拌黄油和帕玛森，米饭要能「流动」，盘子放平会自然摊开。",
+            tags = "素食,含奶制品", imageAsset = "dishes/risotto.jpg"
+        ),
+
+        /* ---------------- 牛排 · 新增 ---------------- */
+        Dish(
+            id = "k5", name = "惠灵顿牛排", nameEn = "Bœuf Wellington",
+            category = Categories.STEAK, price = 588,
+            description = "菲力包蘑菇泥与火腿，酥皮烤至金黄，现切现上。",
+            detail = "整条菲力先煎封四面，抹上第戎芥末，裹一层炒干的蘑菇泥和帕尔马火腿。\n外面包酥皮，刷蛋液进烤箱，烤好后静置十分钟再切。\n切开能看到酥皮、火腿、蘑菇泥和粉红牛肉四层，配黑松露汁。需提前 30 分钟预订。",
+            tags = "招牌,需预订", imageAsset = "dishes/wellington.jpg", signature = true
+        ),
+
+        /* ---------------- 甜品 · 新增 ---------------- */
+        Dish(
+            id = "d4", name = "焦糖布丁", nameEn = "Crème Brûlée",
+            category = Categories.DESSERT, price = 68,
+            description = "香草籽蛋奶烤凝，上桌前现烧一层脆焦糖。",
+            detail = "马达加斯加香草籽刮进蛋奶液，低温水浴烤到刚好凝固，冷藏四小时。\n上桌前撒一层细砂糖，用喷枪烧成琥珀色的脆壳，敲开时能听到清脆的一声。\n脆壳和冰凉的内芯一起吃，温度差是这道甜点的重点。",
+            tags = "含奶制品,含蛋", imageAsset = "dishes/cremeBrulee.jpg"
+        ),
+        Dish(
+            id = "d5", name = "大马尼尔舒芙蕾", nameEn = "Soufflé au Grand Marnier",
+            category = Categories.DESSERT, price = 78,
+            description = "现烤舒芙蕾，橙酒香气，出炉后三分钟内最佳。",
+            detail = "蛋白霜打到硬性发泡，拌入卡仕达酱和大马尼尔橙酒，装入烤盅抹平边缘。\n烤 12 分钟，只靠蛋白撑起高度，出炉后会慢慢回落，所以要马上吃。\n外层微脆、里面湿润，橙酒的香气在热气里最明显。",
+            tags = "含酒精,含蛋,现烤", imageAsset = "dishes/souffle.jpg"
+        ),
+        Dish(
+            id = "d6", name = "柠檬塔", nameEn = "Tarte au Citron",
+            category = Categories.DESSERT, price = 62,
+            description = "手擀酥塔皮配西西里柠檬凝乳，表面轻烧。",
+            detail = "塔皮用手擀黄油酥皮，盲烤到浅金色，冷却后填入柠檬凝乳。\n凝乳用西西里柠檬的皮和汁，酸度明亮但不刺，表面撒糖再轻烧出焦斑。\n配一勺无糖打发鲜奶油，酸和奶香一起入口。",
+            tags = "含奶制品,含麸质", imageAsset = "dishes/lemonTart.jpg"
+        ),
+
+        /* ---------------- 饮品 · 新增 ---------------- */
+        Dish(
+            id = "w4", name = "手冲耶加雪菲", nameEn = "Café Yirgacheffe",
+            category = Categories.DRINK, price = 58,
+            description = "埃塞俄比亚水洗豆手冲，柑橘与茉莉花香。",
+            detail = "埃塞俄比亚耶加雪菲水洗豆，中浅烘焙，研磨后静置 30 秒再冲。\n92℃ 水温、三段注水，总时长控制在两分半，花香和柑橘酸最清楚。\n建议餐后单独喝，不要加糖加奶，才喝得到产区本来的味道。",
+            tags = "含咖啡因,餐后", imageAsset = "dishes/pourOver.jpg"
+        ),
+        Dish(
+            id = "w5", name = "法式 75", nameEn = "French 75",
+            category = Categories.DRINK, price = 98,
+            description = "金酒、柠檬与香槟，气泡细密，适合开场。",
+            detail = "金酒、鲜榨柠檬汁和糖浆摇匀后滤入香槟杯，再补满干型起泡酒。\n柠檬皮的香气先出来，接着是金酒的杜松子和气泡的轻盈。\n酒精度不低但入口很顺，适合作为开场第一杯，配前菜和生蚝都好。",
+            tags = "含酒精,气泡", imageAsset = "dishes/negroni.jpg"
+        ),
+        Dish(
+            id = "w6", name = "无酒精莫吉托", nameEn = "Mojito Sans Alcool",
+            category = Categories.DRINK, price = 68,
+            description = "青柠、薄荷与苏打，清爽无酒精，随时可点。",
+            detail = "青柠角与薄荷叶轻压出香气，加一点糖浆和碎冰，补满苏打水。\n薄荷不要压太狠，压碎了会苦，只要叶子边缘的油释放出来就够。\n全程无酒精，餐中配油腻的主菜最合适，开车也能安心喝。",
+            tags = "无酒精,含薄荷", imageAsset = "dishes/mojito.jpg"
+        ),
+        Dish(
+            id = "m10", name = "香草黄油烤鸡", nameEn = "Poulet Rôti aux Herbes",
+            category = Categories.MAIN, price = 228,
+            description = "整只童子鸡抹香草黄油烤制，配烤时蔬与鸡汁。",
+            detail = "童子鸡用盐、百里香和柠檬腌一夜，皮下塞香草黄油，烤到皮脆肉嫩。\n中途多次淋汁，让表皮均匀上色，出炉静置十分钟再切。\n鸡汁用烤盘里的精华加白葡萄酒收浓，配烤胡萝卜和土豆一起上。",
+            tags = "温热,含奶制品", imageAsset = "dishes/roastChicken.jpg"
+        ),
+        Dish(
+            id = "m11", name = "香煎多宝鱼", nameEn = "Turbot Rôti",
+            category = Categories.MAIN, price = 328,
+            description = "多宝鱼柳带骨煎至金黄，配柠檬黄油与时蔬。",
+            detail = "多宝鱼取整块带骨鱼柳，鱼皮朝下用重物压着煎，皮脆肉嫩不卷边。\n出锅前加黄油、柠檬汁和一点刺山柑，把锅里的汁淋在鱼上。\n配季节时蔬，鱼骨可以留着做第二天的鱼汤。",
+            tags = "含海鲜,含奶制品", imageAsset = "dishes/turbot.jpg"
+        ),
+        Dish(
+            id = "m12", name = "红酒炖鸡", nameEn = "Coq au Vin",
+            category = Categories.MAIN, price = 248,
+            description = "公鸡块与勃艮第红酒慢炖，配培根与蘑菇。",
+            detail = "公鸡切块后用红酒、香草束腌一夜，第二天取出煎上色。\n回到红酒里小火炖一个半小时，最后加煎过的培根、蘑菇和小洋葱。\n酱汁收到浓稠挂勺，配土豆泥或面包，是勃艮第最家常的一道。",
+            tags = "含酒精,温热", imageAsset = "dishes/coqAuVin.jpg"
+        ),
+        Dish(
+            id = "m13", name = "松露土豆泥", nameEn = "Purée à la Truffe",
+            category = Categories.MAIN, price = 168,
+            description = "法国土豆泥拌黄油与奶油，刨黑松露片。",
+            detail = "用拉特土豆（Ratte）蒸熟后过筛两次，只用压泥器，不能用料理机打。\n拌入大量冷黄油和热奶油，搅到能拉出丝滑的纹路。\n上桌前刨几片新鲜黑松露，靠余温把香气逼出来。",
+            tags = "素食,含奶制品", imageAsset = "dishes/truffleMash.jpg"
+        ),
+        Dish(
+            id = "m14", name = "油封鸭腿", nameEn = "Confit de Canard",
+            category = Categories.MAIN, price = 268,
+            description = "鸭腿用鸭油低温油封，皮煎到酥脆。",
+            detail = "鸭腿用粗盐、蒜和百里香腌 12 小时，洗净后浸在鸭油里 85℃ 慢煮 2.5 小时。\n冷却后连油一起存放，出餐前把皮朝下煎到金黄酥脆。\n配烤土豆和一点醋渍小洋葱，解腻又提味。",
+            tags = "温热,鸭肉", imageAsset = "dishes/confitDuck.jpg"
+        ),
+        Dish(
+            id = "m15", name = "蒜香黄油大虾", nameEn = "Gambas à l'Ail",
+            category = Categories.MAIN, price = 288,
+            description = "大虾用蒜片黄油煎香，配少量欧芹与柠檬。",
+            detail = "大虾开背去肠，虾头留着炼油，虾身用高温快速煎到变色。\n下蒜片和黄油，让虾肉在蒜香里再滚一圈，出锅撒欧芹碎。\n配柠檬角和酸种面包，面包蘸剩下的蒜香黄油最好吃。",
+            tags = "含海鲜,含奶制品", imageAsset = "dishes/prawns.jpg"
+        ),
+        Dish(
+            id = "m16", name = "羊肚菌烩鸡", nameEn = "Poulet aux Morilles",
+            category = Categories.MAIN, price = 318,
+            description = "鸡腿肉与干羊肚菌同烩，奶油白酒收汁。",
+            detail = "干羊肚菌提前用温水泡发，泡菌水沉淀后留下做羹底。\n鸡腿肉煎上色，加白葡萄酒和菌水一起小火烩 40 分钟。\n最后加淡奶油和黄油，把汁收到能挂勺，菌香是这道菜的主角。",
+            tags = "含奶制品,温热", imageAsset = "dishes/morelChicken.jpg"
+        ),
+        Dish(
+            id = "m17", name = "蟹肉焗烤", nameEn = "Gratin de Crabe",
+            category = Categories.MAIN, price = 248,
+            description = "蟹肉与奶油白汁同焗，表面金黄香脆。",
+            detail = "梭子蟹蒸熟拆肉，只取蟹身，保留完整的蟹肉纹理。\n白汁用奶油、面粉和一点蟹壳熬的高汤调成，拌入蟹肉装入焗碗。\n表面撒面包糠和帕玛森，焗到金黄起泡即可，趁烫吃。",
+            tags = "含海鲜,含奶制品", imageAsset = "dishes/crabGratin.jpg"
         )
     )
 
