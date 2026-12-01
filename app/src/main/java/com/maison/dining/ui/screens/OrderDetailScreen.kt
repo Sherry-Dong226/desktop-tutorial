@@ -118,6 +118,22 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit) {
                                 .height(1.dp)
                                 .background(MaterialTheme.colorScheme.outline)
                         )
+                        if (item.order.discount > 0) {
+                            Spacer(Modifier.height(8.dp))
+                            Row {
+                                Text(
+                                    text = "优惠抵扣",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaisonMuted
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = "-${money(item.order.discount)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaisonGold
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(10.dp))
                         Row {
                             Text(

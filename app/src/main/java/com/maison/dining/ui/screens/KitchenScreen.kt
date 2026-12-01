@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.data.DishRatingSummary
 import com.maison.dining.data.DailyTotal
 import com.maison.dining.data.Categories
 import com.maison.dining.data.Dish
@@ -80,6 +81,8 @@ fun KitchenScreen(onBack: () -> Unit) {
     val weekStart = remember { weekStartMillis() }
     val dailyTotals by repository.dailyTotals(weekStart).collectAsStateWithLifecycle(emptyList())
     val weekPoints = remember(dailyTotals) { buildWeekPoints(dailyTotals) }
+    val dishRatings by repository.dishRatings.collectAsStateWithLifecycle(emptyList())
+    val ratingMap = dishRatings.associateBy { it.dishId }
     val weekTotal = weekPoints.sumOf { it.second }
     val scope = rememberCoroutineScope()
 
@@ -232,6 +235,15 @@ fun KitchenScreen(onBack: () -> Unit) {
                                     color = MaisonMuted
                                 )
                                 Spacer(Modifier.width(8.dp))
+                                val summary = ratingMap[dish.id]
+                                if (summary != null && summary.count > 0) {
+                                    Text(
+                                        text = "★ %.1f".format(summary.average),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaisonGold
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
                                 Text(
                                     text = if (dish.soldOut) "恢复供应" else "今日沽清",
                                     style = MaterialTheme.typography.labelSmall,
@@ -365,6 +377,7 @@ private fun DishEditorDialog(
     var category by remember { mutableStateOf(dish.category) }
     var priceText by remember { mutableStateOf(if (dish.price > 0) dish.price.toString() else "") }
     var description by remember { mutableStateOf(dish.description) }
+    var detail by remember { mutableStateOf(dish.detail) }
     var tags by remember { mutableStateOf(dish.tags) }
     var available by remember { mutableStateOf(dish.available) }
     var signature by remember { mutableStateOf(dish.signature) }
@@ -402,6 +415,10 @@ private fun DishEditorDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 EditorField("描述", description, multiline = true) { description = it.take(80) }
+                Spacer(Modifier.height(10.dp))
+                EditorField("详细介绍（3–4 行，详情页展示）", detail, multiline = true) {
+                    detail = it.take(240)
+                }
                 Spacer(Modifier.height(10.dp))
                 EditorField("标签（逗号分隔）", tags) { tags = it.take(60) }
                 Spacer(Modifier.height(12.dp))
@@ -466,6 +483,7 @@ private fun DishEditorDialog(
                                 category = category,
                                 price = price,
                                 description = description.trim(),
+                                detail = detail.trim(),
                                 tags = tags.trim(),
                                 available = available,
                                 signature = signature

@@ -46,6 +46,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.ui.DishDetailSheet
+import com.maison.dining.data.DishRatingSummary
 import com.maison.dining.data.Categories
 import com.maison.dining.data.Dish
 import com.maison.dining.ui.ChoiceChip
@@ -69,9 +71,13 @@ fun MenuScreen(onOpenCart: () -> Unit) {
     val cartTotal by repository.cartTotal.collectAsStateWithLifecycle(0)
     val cartQty by repository.cartQty.collectAsStateWithLifecycle(0)
 
+    val dishRatings by repository.dishRatings.collectAsStateWithLifecycle(emptyList())
+    val ratingMap = dishRatings.associateBy { it.dishId }
+
     val qtyMap = cartLines.associate { it.item.dishId to it.item.qty }
     var category by remember { mutableStateOf("all") }
     var query by remember { mutableStateOf("") }
+    var detailDish by remember { mutableStateOf<Dish?>(null) }
     val scope = rememberCoroutineScope()
 
     val filtered = dishes.filter { dish ->
@@ -161,6 +167,8 @@ fun MenuScreen(onOpenCart: () -> Unit) {
                     DishRow(
                         dish = dish,
                         qty = qtyMap[dish.id] ?: 0,
+                        rating = ratingMap[dish.id],
+                        onOpen = { detailDish = dish },
                         onAdd = {
                             scope.launch {
                                 repository.addToCart(
@@ -186,6 +194,25 @@ fun MenuScreen(onOpenCart: () -> Unit) {
                     .padding(horizontal = 20.dp, vertical = 14.dp)
             )
         }
+    }
+
+    detailDish?.let { dish ->
+        DishDetailSheet(
+            dish = dish,
+            summary = ratingMap[dish.id],
+            onRate = { stars -> scope.launch { repository.rateDish(dish.id, stars) } },
+            onAdd = {
+                scope.launch {
+                    repository.addToCart(
+                        dish.id,
+                        1,
+                        source = com.maison.dining.data.SettingsKeys.SOURCE_MANUAL
+                    )
+                }
+                detailDish = null
+            },
+            onDismiss = { detailDish = null }
+        )
     }
 }
 
@@ -230,12 +257,15 @@ private fun CartButton(count: Int, onClick: () -> Unit) {
 private fun DishRow(
     dish: Dish,
     qty: Int,
+    rating: DishRatingSummary?,
+    onOpen: () -> Unit,
     onAdd: () -> Unit,
     onMinus: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onOpen() }
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         DishArtwork(dish = dish, modifier = Modifier.size(64.dp))
@@ -272,6 +302,14 @@ private fun DishRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            if (rating != null && rating.count > 0) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "★ %.1f · %d 人评".format(rating.average, rating.count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaisonGold
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

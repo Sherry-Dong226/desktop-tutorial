@@ -16,10 +16,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Reservation::class,
         Member::class,
         Review::class,
+        DishRating::class,
+        Coupon::class,
         AiLog::class,
         Setting::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,6 +31,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reservationDao(): ReservationDao
     abstract fun memberDao(): MemberDao
     abstract fun reviewDao(): ReviewDao
+    abstract fun dishRatingDao(): DishRatingDao
+    abstract fun couponDao(): CouponDao
     abstract fun aiLogDao(): AiLogDao
     abstract fun settingDao(): SettingDao
 
@@ -52,6 +56,41 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3：菜品新增「详细介绍」字段，并新增菜品星级评分表。 */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE dishes ADD COLUMN detail TEXT NOT NULL DEFAULT ''")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `dish_ratings` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`dishId` TEXT NOT NULL, " +
+                        "`rating` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** v3 → v4：订单增加优惠字段，并新增优惠券表。 */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE orders ADD COLUMN couponId INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `coupons` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`code` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, " +
+                        "`value` INTEGER NOT NULL, " +
+                        "`minSpend` INTEGER NOT NULL, " +
+                        "`pointsCost` INTEGER NOT NULL, " +
+                        "`status` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`usedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -59,7 +98,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "maison.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { instance = it }

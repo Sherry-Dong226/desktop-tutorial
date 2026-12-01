@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.EventSeat
 import androidx.compose.material.icons.filled.Kitchen
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -123,6 +124,8 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
                     EntryRow("我的订单", Icons.Filled.ReceiptLong) { onNavigate(Routes.ORDERS) }
                     Divider()
                     EntryRow("我的订座", Icons.Filled.EventSeat) { onNavigate(Routes.RESERVATIONS) }
+                    Divider()
+                    EntryRow("我的优惠券", Icons.Filled.ConfirmationNumber) { onNavigate(Routes.COUPONS) }
                     Divider()
                     EntryRow("AI 侍酒师", Icons.Filled.AutoAwesome) { onNavigate(Routes.AI) }
                     Divider()

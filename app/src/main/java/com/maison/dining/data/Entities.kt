@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 
 /* =========================================================================
-   数据表（共 9 张）
+   数据表（共 11 张）
    dishes        菜品
    cart_items    购物车
    orders        订单
@@ -15,6 +15,8 @@ import androidx.room.Relation
    reservations  订座
    members       会员
    reviews       订单评价
+   dish_ratings  菜品星级评分
+   coupons       优惠券（积分兑换）
    ai_logs       AI 调用记录
    settings      设置（API Key / 模型等）
    ========================================================================= */
@@ -27,6 +29,7 @@ data class Dish(
     val category: String,
     val price: Int,
     val description: String,
+    val detail: String = "",
     val tags: String = "",
     val imageAsset: String = "",
     val available: Boolean = true,
@@ -53,7 +56,9 @@ data class Order(
     val note: String,
     val total: Int,
     val pointsEarned: Int,
-    val source: String
+    val source: String,
+    @ColumnInfo(defaultValue = "0") val discount: Int = 0,
+    @ColumnInfo(defaultValue = "0") val couponId: Long = 0
 )
 
 @Entity(tableName = "order_items")
@@ -125,6 +130,88 @@ data class DailyTotal(
     val day: String,
     val total: Int
 )
+
+/** 单道菜的星级评分（1–5 星），同一道菜可以有多条。 */
+@Entity(tableName = "dish_ratings")
+data class DishRating(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dishId: String,
+    val rating: Int,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/** 仅用于老版本数据库补全「详细介绍」。 */
+data class DishDetailRow(
+    val id: String,
+    val detail: String
+)
+
+/** 某道菜的平均分与评分人数。 */
+data class DishRatingSummary(
+    val dishId: String,
+    val average: Double,
+    val count: Int
+)
+
+/** 优惠券：积分兑换产生，结算时抵扣。 */
+@Entity(tableName = "coupons")
+data class Coupon(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val code: String,
+    val title: String,
+    val type: String,
+    val value: Int,
+    val minSpend: Int,
+    val pointsCost: Int,
+    val status: String = CouponStatus.USABLE,
+    val createdAt: Long = System.currentTimeMillis(),
+    val usedAt: Long = 0
+) {
+    /** 本单可抵扣金额（不满足门槛返回 0）。 */
+    fun discountFor(subtotal: Int): Int {
+        if (subtotal < minSpend) return 0
+        return if (type == CouponType.PERCENT) {
+            subtotal * (100 - value) / 100
+        } else {
+            minOf(value, subtotal)
+        }
+    }
+
+    val ruleText: String
+        get() = if (type == CouponType.PERCENT) {
+            "满 ¥$minSpend 可享 ${value / 10.0} 折"
+        } else {
+            "满 ¥$minSpend 减 ¥$value"
+        }
+}
+
+object CouponType {
+    const val AMOUNT = "amount"
+    const val PERCENT = "percent"
+}
+
+object CouponStatus {
+    const val USABLE = "可用"
+    const val USED = "已使用"
+}
+
+/** 可兑换的优惠券模板。 */
+data class CouponTemplate(
+    val key: String,
+    val title: String,
+    val type: String,
+    val value: Int,
+    val minSpend: Int,
+    val pointsCost: Int
+)
+
+object CouponCatalog {
+    val all = listOf(
+        CouponTemplate("cp50", "满 300 减 50", CouponType.AMOUNT, 50, 300, 200),
+        CouponTemplate("cp100", "满 600 减 100", CouponType.AMOUNT, 100, 600, 350),
+        CouponTemplate("cp90", "全单 9 折（满 200）", CouponType.PERCENT, 90, 200, 500)
+    )
+}
 
 /* ---------------- 关联模型 ---------------- */
 

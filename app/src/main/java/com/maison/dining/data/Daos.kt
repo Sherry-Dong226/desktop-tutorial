@@ -67,6 +67,12 @@ interface DishDao {
     @Query("UPDATE dishes SET soldOut = :soldOut WHERE id = :id")
     suspend fun setSoldOut(id: String, soldOut: Boolean)
 
+    @Query("SELECT id, detail FROM dishes")
+    suspend fun allDetails(): List<DishDetailRow>
+
+    @Query("UPDATE dishes SET detail = :detail WHERE id = :id AND detail = ''")
+    suspend fun fillDetail(id: String, detail: String)
+
     @Query("DELETE FROM dishes")
     suspend fun clear()
 }
@@ -227,6 +233,42 @@ interface ReviewDao {
     suspend fun clearForOrder(orderId: Long)
 
     @Query("DELETE FROM reviews")
+    suspend fun clear()
+}
+
+@Dao
+interface DishRatingDao {
+    @Query("SELECT dishId, AVG(rating) AS average, COUNT(*) AS count FROM dish_ratings GROUP BY dishId")
+    fun observeSummaries(): Flow<List<DishRatingSummary>>
+
+    @Query("SELECT dishId, AVG(rating) AS average, COUNT(*) AS count FROM dish_ratings WHERE dishId = :dishId GROUP BY dishId")
+    fun observeSummary(dishId: String): Flow<DishRatingSummary?>
+
+    @Insert
+    suspend fun insert(rating: DishRating): Long
+
+    @Query("DELETE FROM dish_ratings")
+    suspend fun clear()
+}
+
+@Dao
+interface CouponDao {
+    @Query("SELECT * FROM coupons ORDER BY status = '可用' DESC, createdAt DESC")
+    fun observeAll(): Flow<List<Coupon>>
+
+    @Query("SELECT * FROM coupons WHERE status = :status ORDER BY createdAt DESC")
+    fun observeByStatus(status: String): Flow<List<Coupon>>
+
+    @Query("SELECT * FROM coupons WHERE id = :id")
+    suspend fun find(id: Long): Coupon?
+
+    @Insert
+    suspend fun insert(coupon: Coupon): Long
+
+    @Query("UPDATE coupons SET status = :status, usedAt = :usedAt WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String, usedAt: Long)
+
+    @Query("DELETE FROM coupons")
     suspend fun clear()
 }
 

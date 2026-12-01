@@ -16,6 +16,8 @@ class MaisonRepository(private val db: AppDatabase) {
     private val reservationDao = db.reservationDao()
     private val memberDao = db.memberDao()
     private val reviewDao = db.reviewDao()
+    private val dishRatingDao = db.dishRatingDao()
+    private val couponDao = db.couponDao()
     private val aiLogDao = db.aiLogDao()
     private val settingDao = db.settingDao()
 
@@ -37,6 +39,9 @@ class MaisonRepository(private val db: AppDatabase) {
     val reviews: Flow<List<Review>> = reviewDao.observeAll()
     val averageRating: Flow<Double?> = reviewDao.observeAverage()
     val reviewCount: Flow<Int> = reviewDao.observeCount()
+    val dishRatings: Flow<List<DishRatingSummary>> = dishRatingDao.observeSummaries()
+    val coupons: Flow<List<Coupon>> = couponDao.observeAll()
+    val usableCoupons: Flow<List<Coupon>> = couponDao.observeByStatus(CouponStatus.USABLE)
 
     val cartTotal: Flow<Int> = cartLines.map { lines ->
         lines.sumOf { (it.dish?.price ?: 0) * it.item.qty }
@@ -49,6 +54,29 @@ class MaisonRepository(private val db: AppDatabase) {
 
     fun reviewFor(orderId: Long): Flow<Review?> = reviewDao.observeForOrder(orderId)
 
+    fun dishRating(dishId: String): Flow<DishRatingSummary?> = dishRatingDao.observeSummary(dishId)
+
+    /** 用积分兑换一张优惠券：扣积分、生成券码。积分不足会抛错。 */
+    suspend fun redeemCoupon(template: CouponTemplate): Coupon = db.withTransaction {
+        val member = memberDao.get() ?: error("会员信息不存在")
+        check(member.points >= template.pointsCost) {
+            "积分不足：还差 ${template.pointsCost - member.points} 分"
+        }
+        memberDao.addPoints(-template.pointsCost, 0)
+        val coupon = Coupon(
+            code = "M" + (System.currentTimeMillis() % 1000000).toString().padStart(6, '0'),
+            title = template.title,
+            type = template.type,
+            value = template.value,
+            minSpend = template.minSpend,
+            pointsCost = template.pointsCost
+        )
+        val id = couponDao.insert(coupon)
+        coupon.copy(id = id)
+    }
+
+    suspend fun couponById(id: Long): Coupon? = couponDao.find(id)
+
     /* ---------------- 初始化 ---------------- */
 
     suspend fun seedIfEmpty() {
@@ -59,6 +87,12 @@ class MaisonRepository(private val db: AppDatabase) {
         SeedData.dishes().forEach { dish ->
             if (dish.imageAsset.isNotBlank()) {
                 dishDao.fillImageAsset(dish.id, dish.imageAsset)
+            }
+        }
+        // 老版本升级：补上菜品「详细介绍」，只填空白记录
+        SeedData.dishes().forEach { dish ->
+            if (dish.detail.isNotBlank()) {
+                dishDao.fillDetail(dish.id, dish.detail)
             }
         }
         if (memberDao.get() == null) {
@@ -94,6 +128,11 @@ class MaisonRepository(private val db: AppDatabase) {
     suspend fun dishById(id: String): Dish? = dishDao.find(id)
 
     suspend fun availableDishList(): List<Dish> = dishDao.availableList()
+
+    /** 给某道菜打星（1–5 星），同一道菜可多次评分。 */
+    suspend fun rateDish(dishId: String, rating: Int) {
+        dishRatingDao.insert(DishRating(dishId = dishId, rating = rating.coerceIn(1, 5)))
+    }
 
     /** 后厨一键沽清 / 恢复供应。 */
     suspend fun setDishSoldOut(dishId: String, soldOut: Boolean) {
@@ -145,13 +184,29 @@ class MaisonRepository(private val db: AppDatabase) {
 
     /* ---------------- 订单 ---------------- */
 
-    suspend fun placeOrder(mode: String, note: String, source: String): Long = db.withTransaction {
+    suspend fun placeOrder(
+        mode: String,
+        note: String,
+        source: String,
+        couponId: Long = 0
+    ): Long = db.withTransaction {
         val lines = cartDao.lines().filter { it.dish != null && it.item.qty > 0 }
         check(lines.isNotEmpty()) { "购物车是空的" }
         val soldOut = lines.filter { it.dish!!.soldOut }.map { it.dish!!.name }.distinct()
         check(soldOut.isEmpty()) { "「${soldOut.joinToString("、")}」已沽清，请先从购物车移除再下单。" }
 
-        val total = lines.sumOf { (it.dish!!.price) * it.item.qty }
+        val subtotal = lines.sumOf { (it.dish!!.price) * it.item.qty }
+        var discount = 0
+        if (couponId > 0) {
+            val coupon = couponDao.find(couponId)
+            if (coupon != null && coupon.status == CouponStatus.USABLE) {
+                discount = coupon.discountFor(subtotal)
+                if (discount > 0) {
+                    couponDao.updateStatus(coupon.id, CouponStatus.USED, System.currentTimeMillis())
+                }
+            }
+        }
+        val total = (subtotal - discount).coerceAtLeast(0)
         val points = total / 10
         val orderId = orderDao.insert(
             Order(
@@ -161,7 +216,9 @@ class MaisonRepository(private val db: AppDatabase) {
                 note = note.trim(),
                 total = total,
                 pointsEarned = points,
-                source = source
+                source = source,
+                discount = discount,
+                couponId = couponId
             )
         )
         orderDao.insertItems(
@@ -282,6 +339,8 @@ class MaisonRepository(private val db: AppDatabase) {
             reservationDao.clear()
             aiLogDao.clear()
             reviewDao.clear()
+            dishRatingDao.clear()
+            couponDao.clear()
             memberDao.clear()
             dishDao.clear()
         }

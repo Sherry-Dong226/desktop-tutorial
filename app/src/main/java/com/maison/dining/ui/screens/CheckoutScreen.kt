@@ -36,6 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.data.Coupon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.clickable
 import com.maison.dining.ui.ChoiceChip
 import com.maison.dining.ui.EmptyState
 import com.maison.dining.ui.ErrorCard
@@ -64,6 +68,11 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
     var note by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val usableCoupons by repository.usableCoupons.collectAsStateWithLifecycle(emptyList())
+    var selectedCoupon by remember { mutableStateOf<Coupon?>(null) }
+    var showCoupons by remember { mutableStateOf(false) }
+    val discount = selectedCoupon?.discountFor(total) ?: 0
+    val payable = (total - discount).coerceAtLeast(0)
 
     Column(modifier = Modifier.fillMaxSize()) {
         MaisonTopBar(title = "确认订单", subtitle = "CHECKOUT", onBack = onBack)
@@ -128,7 +137,21 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
                     Row {
                         Text("预计获得积分", style = MaterialTheme.typography.bodyMedium, color = MaisonMuted)
                         Spacer(Modifier.weight(1f))
-                        Text("${total / 10}", color = MaisonGold)
+                        Text("${payable / 10}", color = MaisonGold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { showCoupons = true }
+                    ) {
+                        Text("优惠券", style = MaterialTheme.typography.bodyMedium, color = MaisonMuted)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = selectedCoupon?.title
+                                ?: if (usableCoupons.isEmpty()) "暂无可用券" else "选择优惠券",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (selectedCoupon != null) MaisonGold else MaisonMuted
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     Row {
@@ -143,12 +166,20 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
                             .height(1.dp)
                             .background(MaterialTheme.colorScheme.outline)
                     )
+                    if (discount > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        Row {
+                            Text("优惠抵扣", style = MaterialTheme.typography.bodyMedium, color = MaisonMuted)
+                            Spacer(Modifier.weight(1f))
+                            Text("-${money(discount)}", color = MaisonGold)
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("合计", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                        Text("应付", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
                         Spacer(Modifier.weight(1f))
                         Text(
-                            money(total),
+                            money(payable),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaisonGold
                         )
@@ -166,7 +197,7 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             GoldButton(
-                text = if (submitting) "正在下单…" else "提交订单 · ${money(total)}",
+                text = if (submitting) "正在下单…" else "提交订单 · ${money(payable)}",
                 onClick = {
                     if (submitting) return@GoldButton
                     submitting = true
@@ -174,7 +205,12 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
                     scope.launch {
                         try {
                             val source = repository.pendingOrderSource()
-                            val orderId = repository.placeOrder(mode = mode, note = note, source = source)
+                            val orderId = repository.placeOrder(
+                                mode = mode,
+                                note = note,
+                                source = source,
+                                couponId = selectedCoupon?.id ?: 0
+                            )
                             Notifications.orderPlaced(context, orderId)
                             submitting = false
                             onPlaced(orderId)
@@ -203,5 +239,71 @@ fun CheckoutScreen(onBack: () -> Unit, onPlaced: (Long) -> Unit) {
                 )
             }
         }
+    }
+
+    if (showCoupons) {
+        AlertDialog(
+            onDismissRequest = { showCoupons = false },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            title = { Text("选择优惠券", color = MaterialTheme.colorScheme.onBackground) },
+            text = {
+                Column {
+                    if (usableCoupons.isEmpty()) {
+                        Text(
+                            text = "还没有可用优惠券。去「我的 → 我的优惠券」用积分兑换一张。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaisonMuted
+                        )
+                    } else {
+                        usableCoupons.forEach { coupon ->
+                            val reachable = total >= coupon.minSpend
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = reachable) {
+                                        selectedCoupon = coupon
+                                        showCoupons = false
+                                    }
+                                    .padding(vertical = 10.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = coupon.title,
+                                        color = if (reachable) MaterialTheme.colorScheme.onBackground else MaisonMuted,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        text = coupon.ruleText + if (reachable) "" else "（本单未满门槛）",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaisonMuted
+                                    )
+                                }
+                                if (selectedCoupon?.id == coupon.id) {
+                                    Text("已选", color = MaisonGold, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "不使用优惠券",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaisonMuted,
+                        modifier = Modifier
+                            .clickable {
+                                selectedCoupon = null
+                                showCoupons = false
+                            }
+                            .padding(vertical = 6.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCoupons = false }) {
+                    Text("关闭", color = MaisonGold)
+                }
+            }
+        )
     }
 }

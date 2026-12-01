@@ -28,6 +28,7 @@ import androidx.navigation.navArgument
 import com.maison.dining.ui.screens.AiScreen
 import com.maison.dining.ui.screens.CartScreen
 import com.maison.dining.ui.screens.CheckoutScreen
+import com.maison.dining.ui.screens.CouponsScreen
 import com.maison.dining.ui.screens.HomeScreen
 import com.maison.dining.ui.screens.KitchenScreen
 import com.maison.dining.ui.screens.MenuScreen
@@ -55,6 +56,7 @@ object Routes {
     const val RESERVATION_NEW = "reservation/new"
     const val RESERVATIONS = "reservations"
     const val KITCHEN = "kitchen"
+    const val COUPONS = "coupons"
     const val SETTINGS = "settings"
 
     fun orderDetail(id: Long) = "order/$id"
@@ -183,6 +185,9 @@ fun MaisonApp() {
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.COUPONS) {
+                CouponsScreen(onBack = { navController.popBackStack() })
             }
         }
     }
