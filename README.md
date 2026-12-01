@@ -7,7 +7,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
 - 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
 - AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志；推荐时只从「在售且未沽清」的菜里挑
-- 安装包：`release/MAISON-私宴-v1.7.0.apk`（签名版，见 Release 页）
+- 安装包：`release/MAISON-私宴-v1.7.1.apk`（签名版，见 Release 页）
 
 ## 功能模块
 
@@ -112,13 +112,14 @@ git push -u origin main
 ```
 
 > `keystore.properties`、`*.jks`、`local.properties` 已在 `.gitignore` 中，签名文件不会上传。
-> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.7.0.apk`。
+> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.7.1.apk`。
 
 ## 版本
 
 - v1.0.0：点餐、订单、订座、会员、后厨管理、AI 侍酒师、设置
 - v1.1.0：AI 多轮调整、菜单搜索与空状态、数据看板
 - v1.2.0：异常处理与体验打磨、菜品实拍配图（16 张图覆盖 18 道菜）与老库图片迁移、签名安装包与文档
+- v1.7.1：菜品图整体调亮（不再压暗）；烟熏三文鱼塔 / 菠菜乳清饺子 / 南瓜玉棋 / 香草烤什锦菌 四张配图换成更贴合菜品的图；**详情页菜品图改为 1:1 完整显示**（此前宽容器裁掉了上下）
 - v1.7.0：主菜再加 **8 道全素菜**（普罗旺斯炖菜、蔬菜千层、菠菜乳清饺子、南瓜玉棋、烤花椰菜排、土豆千层、香草烤什锦菌、法式蔬菜挞），菜单共 **48 道**（前菜 6 / 主菜 25 / 牛排 5 / 甜品 6 / 饮品 6）；`松露土豆泥` 换成摆盘更精致的图片
 - v1.6.0：菜单从 18 道扩充到 **40 道**（新增 14 道 + 8 道主菜：前菜 6 / 主菜 17 / 牛排 5 / 甜品 6 / 饮品 6），新增 22 张菜品图（统一按现有风格做暗调处理，来源见 `docs/素材来源.md`），老库启动时按 id 自动补齐新菜
 - v1.5.0：店长身份验证（后厨/AI 经营简报仅经营者可见）、AI 经营简报、订单小票分享
