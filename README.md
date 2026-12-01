@@ -7,7 +7,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
 - 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
 - AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志；推荐时只从「在售且未沽清」的菜里挑
-- 安装包：`release/MAISON-私宴-v1.4.0.apk`（签名版，见 Release 页）
+- 安装包：`release/MAISON-私宴-v1.4.1.apk`（签名版，见 Release 页）
 
 ## 功能模块
 
@@ -110,7 +110,7 @@ git push -u origin main
 ```
 
 > `keystore.properties`、`*.jks`、`local.properties` 已在 `.gitignore` 中，签名文件不会上传。
-> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.4.0.apk`。
+> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.4.1.apk`。
 
 ## 版本
 

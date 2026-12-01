@@ -127,7 +127,15 @@ class AiClient(
             .put(JSONObject().put("role", "system").put("content", "你是连接测试助手。"))
             .put(JSONObject().put("role", "user").put("content", "只回复两个字：正常"))
 
-        when (val outcome = requestCompletion(config, messages, maxTokens = 16, temperature = 0.0)) {
+        when (
+            val outcome = requestCompletion(
+                config,
+                messages,
+                maxTokens = 16,
+                temperature = 0.0,
+                jsonMode = false
+            )
+        ) {
             is HttpOutcome.Error -> Result.failure(IllegalStateException(outcome.message))
             is HttpOutcome.Ok -> Result.success(
                 "连接成功 · ${config.model} · ${outcome.content.trim().take(12)}"
@@ -150,7 +158,8 @@ class AiClient(
         config: ApiConfig,
         messages: JSONArray,
         maxTokens: Int,
-        temperature: Double = 0.7
+        temperature: Double = 0.7,
+        jsonMode: Boolean = true
     ): HttpOutcome {
         val url = config.baseUrl.trimEnd('/') + "/chat/completions"
         val payload = JSONObject().apply {
@@ -158,7 +167,11 @@ class AiClient(
             put("messages", messages)
             put("temperature", temperature)
             put("max_tokens", maxTokens)
-            put("response_format", JSONObject().put("type", "json_object"))
+            // 只有生成套餐时才要求 JSON 输出：DeepSeek 在 json_object 模式下
+            // 要求提示词里出现 "json"，探活请求没有该词，带上就会 400。
+            if (jsonMode) {
+                put("response_format", JSONObject().put("type", "json_object"))
+            }
         }
 
         val request = Request.Builder()
@@ -227,8 +240,8 @@ class AiClient(
             2. 一套方案 3-6 道菜，至少覆盖 2 个分类（前菜/主菜/牛排/甜品/饮品）；
             3. 客人有忌口时必须避开对应标签（含海鲜、含酒精、奶制品、素食需求等）；
             4. 饮品最多 1 杯，可以不选，wineId 用空字符串表示；
-            5. 只输出 JSON，不要 Markdown，不要解释。
-            JSON 结构：
+            5. 只输出 json，不要 Markdown，不要解释。
+            json 结构：
             {"title":"方案名(≤12字)","summary":"一句话说明(≤50字)","courses":[{"dishId":"s1","reason":"推荐理由(≤30字)"}],"wineId":"w1","pairing":"配酒或配饮建议(≤40字)","tips":"上菜顺序或提醒(≤40字)"}
         """.trimIndent()
 
