@@ -1,7 +1,7 @@
 package com.maison.dining.data
 
 /**
- * 首次启动时的示例数据：40 道菜 + 1 位会员。
+ * 首次启动时的示例数据：48 道菜 + 1 位会员。
  * 之后所有数据都来自 Room 数据库，可增删改，不再是硬编码界面。
  * imageAsset 指向 assets/images 下的本地菜品图，离线也能显示。
  */
@@ -305,6 +305,63 @@ object SeedData {
             description = "蟹肉与奶油白汁同焗，表面金黄香脆。",
             detail = "梭子蟹蒸熟拆肉，只取蟹身，保留完整的蟹肉纹理。\n白汁用奶油、面粉和一点蟹壳熬的高汤调成，拌入蟹肉装入焗碗。\n表面撒面包糠和帕玛森，焗到金黄起泡即可，趁烫吃。",
             tags = "含海鲜,含奶制品", imageAsset = "dishes/crabGratin.jpg"
+        ),
+        /* ---------------- 主菜 · 素食 ---------------- */
+        Dish(
+            id = "m18", name = "普罗旺斯炖菜", nameEn = "Ratatouille",
+            category = Categories.MAIN, price = 168,
+            description = "茄子、西葫芦与番茄切片叠烤，配罗勒油。",
+            detail = "茄子、西葫芦、黄番茄、红番茄分别切 3 毫米薄片，一层层叠进烤盘。\n底下铺番茄洋葱酱，表面刷橄榄油和百里香，160℃ 烤 50 分钟。\n出炉淋罗勒油，冷吃热吃都行，配酸种面包最合适。",
+            tags = "素食,含橄榄油", imageAsset = "dishes/ratatouille.jpg"
+        ),
+        Dish(
+            id = "m19", name = "蔬菜千层", nameEn = "Lasagnes de Légumes",
+            category = Categories.MAIN, price = 188,
+            description = "手工面皮与烤时蔬层层叠起，白汁与帕玛森同焗。",
+            detail = "手工鸡蛋面皮擀薄，和烤过的西葫芦、菠菜、蘑菇交替叠五层。\n每层之间抹白汁、撒帕玛森，最上面再厚厚铺一层芝士。\n200℃ 焗 25 分钟到表面金黄，静置十分钟再切，切面才整齐。",
+            tags = "素食,含奶制品,含麸质", imageAsset = "dishes/vegLasagna.jpg"
+        ),
+        Dish(
+            id = "m20", name = "菠菜乳清饺子", nameEn = "Ravioli Ricotta-Épinards",
+            category = Categories.MAIN, price = 178,
+            description = "手工包菠菜与里科塔，配焦化黄油与鼠尾草。",
+            detail = "里科塔沥干水分，和焯过切碎的菠菜、帕玛森拌成馅。\n面皮包好后下盐水煮 2 分钟，捞出直接进黄油锅。\n黄油煮到微微发褐，下鼠尾草叶炸香，浇在饺子上，撒坚果碎。",
+            tags = "素食,含奶制品,含蛋", imageAsset = "dishes/ravioli.jpg"
+        ),
+        Dish(
+            id = "m21", name = "南瓜玉棋", nameEn = "Gnocchi de Potiron",
+            category = Categories.MAIN, price = 168,
+            description = "南瓜与土豆做的玉棋，配鼠尾草黄油与水瓜柳。",
+            detail = "烤熟的贝贝南瓜压泥，与土豆泥、面粉和蛋黄揉成不粘手的面团。\n搓成小枕状在叉背上压出纹路，煮到浮起即可捞出。\n用鼠尾草黄油煎到边缘微焦，加水瓜柳和帕玛森，酸甜解腻。",
+            tags = "素食,含奶制品,含蛋", imageAsset = "dishes/gnocchi.jpg"
+        ),
+        Dish(
+            id = "m22", name = "烤花椰菜排", nameEn = "Chou-fleur Rôti",
+            category = Categories.MAIN, price = 148,
+            description = "整块花椰菜厚切烤到焦边，配坚果酱汁。",
+            detail = "整颗花椰菜切两指厚的「排」，抹橄榄油、盐和孜然，切面朝下煎上色。\n再进烤箱 200℃ 烤 20 分钟，边缘焦糖化、内里还是脆嫩。\n配烤榛子打成的酱汁和一点欧芹碎，是全素里最像主菜的一道。",
+            tags = "素食,含坚果", imageAsset = "dishes/cauliflowerSteak.jpg"
+        ),
+        Dish(
+            id = "m23", name = "土豆千层", nameEn = "Gratin Dauphinois",
+            category = Categories.MAIN, price = 128,
+            description = "土豆薄片与奶油焗到金黄，传统多菲内做法。",
+            detail = "土豆切 2 毫米薄片，与牛奶、蒜和百里香小火煮 10 分钟。\n装入烤盘，倒上淡奶油，表面撒格吕耶尔芝士。\n170℃ 焗 45 分钟，出炉静置十五分钟，切块才不会散。",
+            tags = "素食,含奶制品", imageAsset = "dishes/potatoGratin.jpg"
+        ),
+        Dish(
+            id = "m24", name = "香草烤什锦菌", nameEn = "Champignons Rôtis",
+            category = Categories.MAIN, price = 158,
+            description = "四种菌菇与百里香同烤，配蒜香欧芹黄油。",
+            detail = "口蘑、杏鲍菇、鸡油菌和香菇切块，先用干锅煸出水汽。\n加橄榄油、百里香和蒜瓣，220℃ 烤 15 分钟到边缘焦香。\n出锅拌欧芹黄油，趁热吃，配烤面包或意面都行。",
+            tags = "素食,含奶制品", imageAsset = "dishes/roastedMushrooms.jpg"
+        ),
+        Dish(
+            id = "m25", name = "法式蔬菜挞", nameEn = "Tarte aux Légumes",
+            category = Categories.MAIN, price = 138,
+            description = "酥皮上铺烤时蔬与山羊奶酪，配芝麻菜。",
+            detail = "酥皮盲烤到半熟，抹一层第戎芥末和山羊奶酪。\n铺上烤过的西葫芦、彩椒和樱桃番茄，撒百里香再烤 15 分钟。\n出炉放一把芝麻菜，淋初榨橄榄油，配一杯干白很搭。",
+            tags = "素食,含奶制品,含麸质", imageAsset = "dishes/vegTart.jpg"
         )
     )
 
