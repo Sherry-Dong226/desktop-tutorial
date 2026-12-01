@@ -110,7 +110,7 @@ git push -u origin main
 ```
 
 > `keystore.properties`、`*.jks`、`local.properties` 已在 `.gitignore` 中，签名文件不会上传。
-> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.2.0.apk`。
+> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v1.3.0.apk`。
 
 ## 版本
 
