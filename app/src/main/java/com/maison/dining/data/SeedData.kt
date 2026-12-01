@@ -88,7 +88,7 @@ object SeedData {
             category = Categories.STEAK, price = 308,
             description = "240g 牛菲力，佩里戈黑松露汁。",
             detail = "牛菲力取中段 240g，几乎不含筋膜，是整头牛最嫩的位置。\n铸铁锅两面煎上色，再进烤箱 4 分钟，中心保持五分熟。\n淋佩里戈黑松露熬的汁，酱汁收得稠，能稳稳挂在肉上。",
-            tags = "低脂,柔嫩", imageAsset = "dishes/frenchPlate.jpg"
+            tags = "低脂,柔嫩", imageAsset = "dishes/"
         ),
         Dish(
             id = "k4", name = "干式熟成西冷", nameEn = "Sirloin Dry-Aged",
