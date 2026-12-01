@@ -104,14 +104,14 @@ class MaisonRepository(private val db: AppDatabase) {
 
         // 菜单改版（v1.8.0 整体调价）：只同步一次，之后店长手动改的价格不会被覆盖
         val menuRev = settingDao.get("menu_rev")?.toIntOrNull() ?: 0
-        if (menuRev < 3) {
+        if (menuRev < 4) {
             // 2 起：整体调价；3 起：再调价 + 下架 6 道菜（m8/m14/m15/m17/m24/m25）
-            listOf("m8", "m14", "m15", "m17", "m24", "m25").forEach { gone ->
+            listOf("m8", "m14", "m15", "m17", "m24", "m25", "d3").forEach { gone ->
                 cartDao.remove(gone)
                 dishDao.deleteById(gone)
             }
             SeedData.dishes().forEach { dish -> dishDao.updatePrice(dish.id, dish.price) }
-            settingDao.put(Setting("menu_rev", "3"))
+            settingDao.put(Setting("menu_rev", "4"))
         }
         if (memberDao.get() == null) {
             memberDao.upsert(SeedData.member())

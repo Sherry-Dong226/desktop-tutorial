@@ -1,7 +1,7 @@
 package com.maison.dining.data
 
 /**
- * 首次启动时的示例数据：42 道菜 + 1 位会员。
+ * 首次启动时的示例数据：41 道菜 + 1 位会员。
  * 之后所有数据都来自 Room 数据库，可增删改，不再是硬编码界面。
  * imageAsset 指向 assets/images 下的本地菜品图，离线也能显示。
  */
@@ -112,13 +112,6 @@ object SeedData {
             description = "孔泰、布里、洛克福三款芝士，配蜂蜜与无花果。",
             detail = "孔泰 24 个月、布里、洛克福蓝纹，三款按由淡到浓的顺序摆盘。\n配蜂蜜、无花果酱、核桃和几片酸种面包，用小刀切着分享。\n建议从布里开始、最后吃蓝纹，配一杯甜酒或波特收尾。",
             tags = "奶制品,分享", imageAsset = "dishes/cheese.jpg"
-        ),
-        Dish(
-            id = "d3", name = "餐后迷你甜点", nameEn = "Mignardises",
-            category = Categories.DESSERT, price = 38,
-            description = "三款当日手作小点，配浓缩咖啡。",
-            detail = "每日现做的三款小点：柠檬挞、可露丽、覆盆子软糖。\n一口一个的分量，配一小杯浓缩咖啡，苦味把甜收得干干净净。\n放在最后上，给整顿饭一个轻一点的收尾。",
-            tags = "含咖啡因", imageAsset = "dishes/teaCoffee.jpg"
         ),
 
         /* ---------------- 饮品 ---------------- */
