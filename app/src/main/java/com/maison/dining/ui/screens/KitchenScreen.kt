@@ -1,5 +1,8 @@
 package com.maison.dining.ui.screens
 
+import com.maison.dining.ui.OperatorSession
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +55,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.ui.MaisonCard
+import androidx.compose.ui.unit.sp
+import com.maison.dining.ui.rememberAiClient
+import androidx.compose.foundation.layout.RowScope
 import com.maison.dining.data.DishRatingSummary
 import com.maison.dining.data.DailyTotal
 import com.maison.dining.data.Categories
@@ -83,6 +90,11 @@ fun KitchenScreen(onBack: () -> Unit) {
     val weekPoints = remember(dailyTotals) { buildWeekPoints(dailyTotals) }
     val dishRatings by repository.dishRatings.collectAsStateWithLifecycle(emptyList())
     val ratingMap = dishRatings.associateBy { it.dishId }
+
+    val aiClient = rememberAiClient()
+    var brief by remember { mutableStateOf<String?>(null) }
+    var briefLoading by remember { mutableStateOf(false) }
+    var briefError by remember { mutableStateOf<String?>(null) }
     val weekTotal = weekPoints.sumOf { it.second }
     val scope = rememberCoroutineScope()
 
@@ -98,12 +110,44 @@ fun KitchenScreen(onBack: () -> Unit) {
             Categories.label(it.category).contains(query, true)
     }
 
+    if (!OperatorSession.unlocked) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            MaisonTopBar(title = "后厨管理", subtitle = "KITCHEN", onBack = onBack)
+            EmptyState(
+                icon = Icons.Filled.Lock,
+                title = "需要店长身份",
+                description = "后厨管理与 AI 经营简报属于经营者视角。请从首页或「我的 → 后厨管理」输入店长密码后进入。",
+                actionText = "返回",
+                onAction = onBack
+            )
+        }
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         MaisonTopBar(
             title = "后厨管理",
             subtitle = "KITCHEN",
             onBack = onBack,
             actions = {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            OperatorSession.lock()
+                            onBack()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.LockOpen,
+                        contentDescription = "退出店长视角",
+                        tint = MaisonMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .size(42.dp)
@@ -196,6 +240,92 @@ fun KitchenScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item(key = "ai_brief") {
+                    MaisonCard(modifier = Modifier.fillMaxWidth()) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "AI 经营简报",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        SmallTag("店长视角", MaisonGold)
+                                    }
+                                    Text(
+                                        text = "只给经营者看：读近 7 天本机经营数据，给 3 条建议；顾客点餐流程里不会出现",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaisonMuted
+                                    )
+                                }
+                                if (briefLoading) {
+                                    Text(
+                                        text = "生成中…",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaisonGold
+                                    )
+                                } else {
+                                    GoldButton(
+                                        text = if (brief == null) "生成" else "重生成",
+                                        onClick = {
+                                            briefLoading = true
+                                            briefError = null
+                                            scope.launch {
+                                                try {
+                                                    val config = repository.apiConfig()
+                                                    val top = if (topDishes.isEmpty()) "暂无" else
+                                                        topDishes.joinToString("、") { "${it.dishName}×${it.qty}" }
+                                                    val soldOut = dishes.count { it.soldOut }
+                                                    val stats = buildString {
+                                                        appendLine("餐厅：MAISON 私宴（法式，上海）")
+                                                        appendLine("统计区间：近 7 天")
+                                                        appendLine("订单数：$orderCount 单，营业收入：¥$revenue")
+                                                        appendLine("近 7 日营业额（按天）：" +
+                                                            weekPoints.joinToString("、") { "${it.first} ¥${it.second}" })
+                                                        appendLine("销量 Top3：$top")
+                                                        appendLine(
+                                                            "顾客评分：" + if (ratingCount > 0)
+                                                                "%.1f 分（%d 条）".format(averageRating ?: 0.0, ratingCount)
+                                                            else "暂无评分"
+                                                        )
+                                                        appendLine("在售菜品：${dishes.count { it.available }} 道，今日沽清：$soldOut 道")
+                                                        append("请据此给出 3 条经营建议。")
+                                                    }
+                                                    aiClient.businessBrief(config, stats)
+                                                        .onSuccess { brief = it }
+                                                        .onFailure { briefError = it.message ?: "生成失败，请重试" }
+                                                } catch (e: Exception) {
+                                                    briefError = e.message ?: "生成失败，请重试"
+                                                } finally {
+                                                    briefLoading = false
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                            if (brief != null) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = brief!!,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+                                    lineHeight = 22.sp
+                                )
+                            }
+                            if (briefError != null) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = briefError!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
                 items(filtered, key = { it.id }) { dish ->
                     Row(
                         modifier = Modifier

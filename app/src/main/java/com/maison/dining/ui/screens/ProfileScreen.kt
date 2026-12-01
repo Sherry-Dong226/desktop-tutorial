@@ -53,6 +53,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.ui.OperatorLoginDialog
+import com.maison.dining.ui.OperatorSession
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.maison.dining.BuildConfig
 import com.maison.dining.data.Member
 import com.maison.dining.data.MemberLevel
@@ -70,6 +73,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileScreen(onNavigate: (String) -> Unit) {
+    var showOperatorLogin by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+
     val repository = rememberRepository()
     val member by repository.member.collectAsStateWithLifecycle(null)
     val orderCount by repository.orderCount.collectAsStateWithLifecycle(0)
@@ -129,7 +136,15 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
                     Divider()
                     EntryRow("AI 侍酒师", Icons.Filled.AutoAwesome) { onNavigate(Routes.AI) }
                     Divider()
-                    EntryRow("后厨管理", Icons.Filled.Kitchen) { onNavigate(Routes.KITCHEN) }
+                    EntryRow("后厨管理", Icons.Filled.Kitchen) {
+                        if (OperatorSession.unlocked) {
+                            onNavigate(Routes.KITCHEN)
+                        } else {
+                            password = ""
+                            passwordError = null
+                            showOperatorLogin = true
+                        }
+                    }
                     Divider()
                     EntryRow("设置与关于", Icons.Filled.Settings) { onNavigate(Routes.SETTINGS) }
                 }
@@ -161,6 +176,16 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
             }
         )
     }
+    if (showOperatorLogin) {
+        OperatorLoginDialog(
+            onDismiss = { showOperatorLogin = false },
+            onSuccess = {
+                showOperatorLogin = false
+                onNavigate(Routes.KITCHEN)
+            }
+        )
+    }
+
 }
 
 @Composable

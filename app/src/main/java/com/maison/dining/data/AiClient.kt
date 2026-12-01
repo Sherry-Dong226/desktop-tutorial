@@ -143,6 +143,40 @@ class AiClient(
         }
     }
 
+    /**
+     * 经营简报：把本机近 7 天的经营数据交给模型，让它给 3 条可执行的建议。
+     * 纯文本输出，不走 JSON 模式。
+     */
+    suspend fun businessBrief(config: ApiConfig, stats: String): Result<String> = withContext(Dispatchers.IO) {
+        if (config.apiKey.isBlank()) {
+            return@withContext Result.failure(
+                IllegalStateException("还没有配置 AI 密钥。请到「设置 → AI 服务」填入 DeepSeek API Key 后再试。")
+            )
+        }
+        val messages = JSONArray()
+            .put(
+                JSONObject().put("role", "system").put(
+                    "content",
+                    "你是法式餐厅的运营顾问。根据给出的经营数据，用中文输出 3 条具体、可执行的经营建议，" +
+                        "每条不超过 40 字，用 1. 2. 3. 编号，只输出这三条，不要寒暄。"
+                )
+            )
+            .put(JSONObject().put("role", "user").put("content", stats))
+
+        when (
+            val outcome = requestCompletion(
+                config,
+                messages,
+                maxTokens = 400,
+                temperature = 0.6,
+                jsonMode = false
+            )
+        ) {
+            is HttpOutcome.Error -> Result.failure(IllegalStateException(outcome.message))
+            is HttpOutcome.Ok -> Result.success(outcome.content.trim())
+        }
+    }
+
     /* ---------------- 内部实现 ---------------- */
 
     private sealed class HttpOutcome {

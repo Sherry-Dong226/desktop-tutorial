@@ -32,6 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -53,6 +56,8 @@ import com.maison.dining.ui.GoldButton
 import com.maison.dining.ui.MaisonCard
 import com.maison.dining.ui.OutlineButton
 import com.maison.dining.ui.Routes
+import com.maison.dining.ui.OperatorLoginDialog
+import com.maison.dining.ui.OperatorSession
 import com.maison.dining.ui.SectionHeader
 import com.maison.dining.ui.AssetPhoto
 import com.maison.dining.ui.StatTile
@@ -65,6 +70,7 @@ import com.maison.dining.ui.theme.MaisonMuted
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
+    var showOperatorLogin by remember { mutableStateOf(false) }
     val repository = rememberRepository()
     val dishes by repository.availableDishes.collectAsStateWithLifecycle(emptyList())
     val member by repository.member.collectAsStateWithLifecycle(null)
@@ -120,7 +126,13 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             QuickActions(
                 onReserve = { onNavigate(Routes.RESERVATION_NEW) },
                 onOrders = { onNavigate(Routes.ORDERS) },
-                onKitchen = { onNavigate(Routes.KITCHEN) },
+                onKitchen = {
+                    if (OperatorSession.unlocked) {
+                        onNavigate(Routes.KITCHEN)
+                    } else {
+                        showOperatorLogin = true
+                    }
+                },
                 onSettings = { onNavigate(Routes.SETTINGS) }
             )
         }
@@ -142,6 +154,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
+    }
+    if (showOperatorLogin) {
+        OperatorLoginDialog(
+            onDismiss = { showOperatorLogin = false },
+            onSuccess = {
+                showOperatorLogin = false
+                onNavigate(Routes.KITCHEN)
+            }
+        )
     }
 }
 
@@ -384,7 +405,7 @@ private fun QuickActions(
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickCard("后厨管理", "菜品增删改", Icons.Filled.Kitchen, Modifier.weight(1f), onKitchen)
+            QuickCard("后厨管理", "如果你是经营者，请进", Icons.Filled.Kitchen, Modifier.weight(1f), onKitchen)
             QuickCard("设置", "AI Key 与数据", Icons.Filled.Settings, Modifier.weight(1f), onSettings)
         }
     }

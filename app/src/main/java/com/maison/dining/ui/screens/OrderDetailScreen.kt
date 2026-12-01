@@ -1,5 +1,9 @@
 package com.maison.dining.ui.screens
 
+import android.widget.Toast
+import android.content.Context
+import android.content.ClipboardManager
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +36,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import com.maison.dining.data.OrderWithItems
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.shape.CircleShape
+import android.content.Intent
 import com.maison.dining.ui.ChoiceChip
 import com.maison.dining.data.ReviewTags
 import com.maison.dining.data.Review
@@ -70,7 +81,27 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit) {
     val review by reviewFlow.collectAsStateWithLifecycle(null)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        MaisonTopBar(title = "订单详情", subtitle = "ORDER #$orderId", onBack = onBack)
+        MaisonTopBar(
+            title = "订单详情",
+            subtitle = "ORDER #$orderId",
+            onBack = onBack,
+            actions = {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .clickable { data?.let { shareTicket(context, it) } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = "分享小票",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
 
         val item = data
         if (item == null) {
@@ -467,4 +498,50 @@ private fun ReviewDialog(
             TextButton(onClick = onDismiss) { Text("取消", color = MaisonMuted) }
         }
     )
+}
+
+/* ------------------------- 分享小票 ------------------------- */
+
+private fun shareTicket(context: android.content.Context, item: OrderWithItems) {
+    val text = buildString {
+        appendLine("MAISON 私宴 · 订单 #${item.order.id}")
+        appendLine(
+            listOf(
+                formatTime(item.order.createdAt),
+                item.order.mode,
+                item.order.source
+            ).joinToString(" · ")
+        )
+        appendLine("————————————")
+        item.items.forEach { line ->
+            appendLine("${line.dishName} × ${line.qty}    ${money(line.unitPrice * line.qty)}")
+        }
+        if (item.order.discount > 0) {
+            appendLine("优惠抵扣    -${money(item.order.discount)}")
+        }
+        appendLine("————————————")
+        appendLine("合计 ${money(item.order.total)}（获得积分 ${item.order.pointsEarned}）")
+        if (item.order.note.isNotBlank()) {
+            appendLine("备注：${item.order.note}")
+        }
+    }
+    // 先写入剪贴板：模拟器或没有分享目标时也不会"什么都没发生"
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    clipboard?.setPrimaryClip(ClipData.newPlainText("MAISON 小票", text))
+
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "MAISON 私宴 · 订单 #${item.order.id}")
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    // 桌面上不一定有能接 share 的应用（模拟器常见），先探测再决定是否弹面板
+    val canShare = context.packageManager
+        .queryIntentActivities(intent, 0)
+        .isNotEmpty()
+    if (canShare) {
+        context.startActivity(Intent.createChooser(intent, "分享小票"))
+        Toast.makeText(context, "小票已复制到剪贴板", Toast.LENGTH_SHORT).show()
+    } else {
+        Toast.makeText(context, "小票已复制到剪贴板，可粘贴到任意应用", Toast.LENGTH_LONG).show()
+    }
 }
