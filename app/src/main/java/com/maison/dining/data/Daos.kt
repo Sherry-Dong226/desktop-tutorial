@@ -63,6 +63,10 @@ interface DishDao {
     @Query("UPDATE dishes SET imageAsset = :asset WHERE id = :id AND imageAsset = ''")
     suspend fun fillImageAsset(id: String, asset: String)
 
+    /** 后厨「沽清」：卖完临时标记，菜单里仍显示但不可下单。 */
+    @Query("UPDATE dishes SET soldOut = :soldOut WHERE id = :id")
+    suspend fun setSoldOut(id: String, soldOut: Boolean)
+
     @Query("DELETE FROM dishes")
     suspend fun clear()
 }
@@ -131,6 +135,13 @@ interface OrderDao {
     @Query("SELECT dishName, SUM(qty) AS qty FROM order_items GROUP BY dishName ORDER BY qty DESC LIMIT 3")
     fun observeTopDishes(): Flow<List<DishSales>>
 
+    @Query(
+        "SELECT strftime('%Y-%m-%d', createdAt / 1000, 'unixepoch', 'localtime') AS day, " +
+            "SUM(total) AS total FROM orders " +
+            "WHERE status != '已取消' AND createdAt >= :since GROUP BY day ORDER BY day"
+    )
+    fun observeDailyTotals(since: Long): Flow<List<DailyTotal>>
+
     @Query("DELETE FROM orders")
     suspend fun clearOrders()
 
@@ -189,6 +200,33 @@ interface AiLogDao {
     suspend fun insert(log: AiLog): Long
 
     @Query("DELETE FROM ai_logs")
+    suspend fun clear()
+}
+
+@Dao
+interface ReviewDao {
+    @Query("SELECT * FROM reviews ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<Review>>
+
+    @Query("SELECT * FROM reviews WHERE orderId = :orderId LIMIT 1")
+    fun observeForOrder(orderId: Long): Flow<Review?>
+
+    @Query("SELECT * FROM reviews WHERE orderId = :orderId LIMIT 1")
+    suspend fun forOrder(orderId: Long): Review?
+
+    @Insert
+    suspend fun insert(review: Review): Long
+
+    @Query("SELECT AVG(rating) FROM reviews")
+    fun observeAverage(): Flow<Double?>
+
+    @Query("SELECT COUNT(*) FROM reviews")
+    fun observeCount(): Flow<Int>
+
+    @Query("DELETE FROM reviews WHERE orderId = :orderId")
+    suspend fun clearForOrder(orderId: Long)
+
+    @Query("DELETE FROM reviews")
     suspend fun clear()
 }
 

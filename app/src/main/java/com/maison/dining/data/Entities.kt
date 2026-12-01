@@ -1,18 +1,20 @@
 package com.maison.dining.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
 /* =========================================================================
-   数据表（共 8 张）
+   数据表（共 9 张）
    dishes        菜品
    cart_items    购物车
    orders        订单
    order_items   订单明细
    reservations  订座
    members       会员
+   reviews       订单评价
    ai_logs       AI 调用记录
    settings      设置（API Key / 模型等）
    ========================================================================= */
@@ -28,6 +30,7 @@ data class Dish(
     val tags: String = "",
     val imageAsset: String = "",
     val available: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val soldOut: Boolean = false,
     val signature: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 ) {
@@ -103,6 +106,26 @@ data class Setting(
     val value: String
 )
 
+/** 顾客对已完成订单的评价：星级 + 快捷标签 + 文字。一张订单最多一条评价。 */
+@Entity(tableName = "reviews")
+data class Review(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val orderId: Long,
+    val rating: Int,
+    val tags: String = "",
+    val comment: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    val tagList: List<String>
+        get() = tags.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
+}
+
+/** 按天聚合的营业额，供后厨「近 7 天趋势」使用。 */
+data class DailyTotal(
+    val day: String,
+    val total: Int
+)
+
 /* ---------------- 关联模型 ---------------- */
 
 data class OrderWithItems(
@@ -123,6 +146,11 @@ data class DishSales(
 )
 
 /* ---------------- 常量 ---------------- */
+
+/** 评价快捷标签，保持与后厨看板一致的说法。 */
+object ReviewTags {
+    val all = listOf("分量足", "上菜快", "环境好", "服务贴心", "性价比高")
+}
 
 object Categories {
     const val STARTER = "starter"

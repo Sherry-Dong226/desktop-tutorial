@@ -15,6 +15,7 @@ class MaisonRepository(private val db: AppDatabase) {
     private val orderDao = db.orderDao()
     private val reservationDao = db.reservationDao()
     private val memberDao = db.memberDao()
+    private val reviewDao = db.reviewDao()
     private val aiLogDao = db.aiLogDao()
     private val settingDao = db.settingDao()
 
@@ -33,12 +34,20 @@ class MaisonRepository(private val db: AppDatabase) {
     val revenue: Flow<Int> = orderDao.observeRevenue()
     val topDishes: Flow<List<DishSales>> = orderDao.observeTopDishes()
     val waitingReservations: Flow<Int> = reservationDao.observeWaitingCount()
+    val reviews: Flow<List<Review>> = reviewDao.observeAll()
+    val averageRating: Flow<Double?> = reviewDao.observeAverage()
+    val reviewCount: Flow<Int> = reviewDao.observeCount()
 
     val cartTotal: Flow<Int> = cartLines.map { lines ->
         lines.sumOf { (it.dish?.price ?: 0) * it.item.qty }
     }
 
     fun order(id: Long): Flow<OrderWithItems?> = orderDao.observeOne(id)
+
+    /** 近 N 天每日营业额（本地时区按天聚合），供后厨趋势图使用。 */
+    fun dailyTotals(since: Long): Flow<List<DailyTotal>> = orderDao.observeDailyTotals(since)
+
+    fun reviewFor(orderId: Long): Flow<Review?> = reviewDao.observeForOrder(orderId)
 
     /* ---------------- 初始化 ---------------- */
 
@@ -86,6 +95,27 @@ class MaisonRepository(private val db: AppDatabase) {
 
     suspend fun availableDishList(): List<Dish> = dishDao.availableList()
 
+    /** 后厨一键沽清 / 恢复供应。 */
+    suspend fun setDishSoldOut(dishId: String, soldOut: Boolean) {
+        dishDao.setSoldOut(dishId, soldOut)
+    }
+
+    /** 提交订单评价；同一订单重复提交会覆盖旧评价。 */
+    suspend fun submitReview(orderId: Long, rating: Int, tags: List<String>, comment: String): Long {
+        val old = reviewDao.forOrder(orderId)
+        if (old != null) {
+            reviewDao.clearForOrder(orderId)
+        }
+        return reviewDao.insert(
+            Review(
+                orderId = orderId,
+                rating = rating.coerceIn(1, 5),
+                tags = tags.joinToString(","),
+                comment = comment.trim()
+            )
+        )
+    }
+
     /* ---------------- 购物车 ---------------- */
 
     suspend fun addToCart(dishId: String, delta: Int = 1, source: String? = null) {
@@ -118,6 +148,8 @@ class MaisonRepository(private val db: AppDatabase) {
     suspend fun placeOrder(mode: String, note: String, source: String): Long = db.withTransaction {
         val lines = cartDao.lines().filter { it.dish != null && it.item.qty > 0 }
         check(lines.isNotEmpty()) { "购物车是空的" }
+        val soldOut = lines.filter { it.dish!!.soldOut }.map { it.dish!!.name }.distinct()
+        check(soldOut.isEmpty()) { "「${soldOut.joinToString("、")}」已沽清，请先从购物车移除再下单。" }
 
         val total = lines.sumOf { (it.dish!!.price) * it.item.qty }
         val points = total / 10
@@ -249,6 +281,7 @@ class MaisonRepository(private val db: AppDatabase) {
             orderDao.clearOrders()
             reservationDao.clear()
             aiLogDao.clear()
+            reviewDao.clear()
             memberDao.clear()
             dishDao.clear()
         }

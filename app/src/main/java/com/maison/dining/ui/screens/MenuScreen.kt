@@ -254,6 +254,10 @@ private fun DishRow(
                     Spacer(Modifier.width(6.dp))
                     SmallTag("招牌", MaisonGold)
                 }
+                if (dish.soldOut) {
+                    Spacer(Modifier.width(6.dp))
+                    SmallTag("售罄", MaterialTheme.colorScheme.error)
+                }
             }
             Text(
                 text = dish.nameEn,
@@ -277,7 +281,13 @@ private fun DishRow(
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.weight(1f))
-                if (qty > 0) {
+                if (dish.soldOut) {
+                    Text(
+                        text = "今日售罄",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (qty > 0) {
                     StepButton(text = "−", enabled = true, onClick = onMinus)
                     Text(
                         text = qty.toString(),

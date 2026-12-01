@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.data.DailyTotal
 import com.maison.dining.data.Categories
 import com.maison.dining.data.Dish
 import com.maison.dining.ui.ChoiceChip
@@ -74,6 +75,12 @@ fun KitchenScreen(onBack: () -> Unit) {
     val orderCount by repository.orderCount.collectAsStateWithLifecycle(0)
     val revenue by repository.revenue.collectAsStateWithLifecycle(0)
     val topDishes by repository.topDishes.collectAsStateWithLifecycle(emptyList())
+    val averageRating by repository.averageRating.collectAsStateWithLifecycle(null)
+    val ratingCount by repository.reviewCount.collectAsStateWithLifecycle(0)
+    val weekStart = remember { weekStartMillis() }
+    val dailyTotals by repository.dailyTotals(weekStart).collectAsStateWithLifecycle(emptyList())
+    val weekPoints = remember(dailyTotals) { buildWeekPoints(dailyTotals) }
+    val weekTotal = weekPoints.sumOf { it.second }
     val scope = rememberCoroutineScope()
 
     var query by remember { mutableStateOf("") }
@@ -117,6 +124,24 @@ fun KitchenScreen(onBack: () -> Unit) {
                 StatTile("营业额", money(revenue), Modifier.weight(1f))
                 StatTile("在售菜品", "${dishes.count { it.available }}", Modifier.weight(1f))
             }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile(
+                    "顾客评分",
+                    if (ratingCount > 0) "%.1f".format(averageRating ?: 0.0) + "（$ratingCount）" else "暂无",
+                    Modifier.weight(1f)
+                )
+                StatTile("今日沽清", "${dishes.count { it.soldOut }}", Modifier.weight(1f))
+                StatTile("近 7 日", money(weekTotal), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "近 7 天营业额",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaisonMuted
+            )
+            Spacer(Modifier.height(6.dp))
+            WeekTrendChart(points = weekPoints)
             if (topDishes.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -195,12 +220,30 @@ fun KitchenScreen(onBack: () -> Unit) {
                                     Spacer(Modifier.width(6.dp))
                                     SmallTag("已下架", MaterialTheme.colorScheme.error)
                                 }
+                                if (dish.soldOut) {
+                                    Spacer(Modifier.width(6.dp))
+                                    SmallTag("售罄", MaterialTheme.colorScheme.error)
+                                }
                             }
-                            Text(
-                                text = "${Categories.label(dish.category)} · ${money(dish.price)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaisonMuted
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "${Categories.label(dish.category)} · ${money(dish.price)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaisonMuted
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (dish.soldOut) "恢复供应" else "今日沽清",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (dish.soldOut) MaisonGold else MaterialTheme.colorScheme.error,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            scope.launch { repository.setDishSoldOut(dish.id, !dish.soldOut) }
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                         Switch(
                             checked = dish.available,
@@ -466,4 +509,56 @@ private fun EditorField(
             cursorColor = MaisonGold
         )
     )
+}
+
+/* ------------------------- 近 7 天营业额趋势 ------------------------- */
+
+@Composable
+private fun WeekTrendChart(points: List<Pair<String, Int>>, modifier: Modifier = Modifier) {
+    val max = (points.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(60.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        points.forEach { point ->
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((4 + 34 * point.second / max).dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (point.second > 0) MaisonGold.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.outline
+                        )
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = point.first,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaisonMuted
+                )
+            }
+        }
+    }
+}
+
+private fun weekStartMillis(): Long =
+    java.time.LocalDate.now().minusDays(6)
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
+private fun buildWeekPoints(daily: List<DailyTotal>): List<Pair<String, Int>> {
+    val byDay = daily.associate { it.day to it.total }
+    return (6 downTo 0).map { offset ->
+        val date = java.time.LocalDate.now().minusDays(offset.toLong())
+        "${date.monthValue}/${date.dayOfMonth}" to (byDay[date.toString()] ?: 0)
+    }
 }

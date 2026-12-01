@@ -32,6 +32,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.ui.ChoiceChip
+import com.maison.dining.data.ReviewTags
+import com.maison.dining.data.Review
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import com.maison.dining.data.Order
 import com.maison.dining.data.OrderStatus
 import com.maison.dining.ui.EmptyState
@@ -58,6 +65,9 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     var showCancel by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showReview by remember { mutableStateOf(false) }
+    val reviewFlow = remember(orderId) { repository.reviewFor(orderId) }
+    val review by reviewFlow.collectAsStateWithLifecycle(null)
 
     Column(modifier = Modifier.fillMaxSize()) {
         MaisonTopBar(title = "订单详情", subtitle = "ORDER #$orderId", onBack = onBack)
@@ -181,6 +191,18 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit) {
                 }
 
                 else -> {
+                    if (item.order.status == OrderStatus.DONE) {
+                        if (review == null) {
+                            GoldButton(
+                                text = "评价这一单",
+                                onClick = { showReview = true },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            ReviewSummary(review = review!!)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                     OutlineButton(
                         text = "删除这条记录",
                         onClick = { showDelete = true },
@@ -190,6 +212,18 @@ fun OrderDetailScreen(orderId: Long, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showReview) {
+        ReviewDialog(
+            onDismiss = { showReview = false },
+            onSubmit = { rating, tags, comment ->
+                scope.launch {
+                    repository.submitReview(orderId, rating, tags, comment)
+                    showReview = false
+                }
+            }
+        )
     }
 
     if (showCancel) {
@@ -296,4 +330,125 @@ private fun InfoRow(label: String, value: String) {
             fontWeight = FontWeight.Medium
         )
     }
+}
+
+/* ------------------------- 订单评价 ------------------------- */
+
+@Composable
+private fun ReviewSummary(review: Review) {
+    MaisonCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            SectionHeader(title = "我的评价", eyebrow = "REVIEW")
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "★".repeat(review.rating) + "☆".repeat(5 - review.rating),
+                    color = MaisonGold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = formatTime(review.createdAt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaisonMuted
+                )
+            }
+            if (review.tagList.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = review.tagList.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaisonMuted
+                )
+            }
+            if (review.comment.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = review.comment,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (Int, List<String>, String) -> Unit
+) {
+    var rating by remember { mutableStateOf(5) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var comment by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        title = { Text("评价这一单", color = MaterialTheme.colorScheme.onBackground) },
+        text = {
+            Column {
+                Text("打几分？", style = MaterialTheme.typography.bodySmall, color = MaisonMuted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (1..5).forEach { star ->
+                        Text(
+                            text = if (star <= rating) "★" else "☆",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = if (star <= rating) MaisonGold else MaisonMuted,
+                            modifier = Modifier.clickable { rating = star }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("印象如何？", style = MaterialTheme.typography.bodySmall, color = MaisonMuted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReviewTags.all.take(3).forEach { tag ->
+                        ChoiceChip(tag, selected.contains(tag)) {
+                            selected = if (selected.contains(tag)) selected - tag else selected + tag
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReviewTags.all.drop(3).forEach { tag ->
+                        ChoiceChip(tag, selected.contains(tag)) {
+                            selected = if (selected.contains(tag)) selected - tag else selected + tag
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = comment,
+                    onValueChange = { comment = it.take(120) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(
+                            "说点什么（可选）",
+                            color = MaisonMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    minLines = 2,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaisonGold.copy(alpha = 0.6f),
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        cursorColor = MaisonGold
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSubmit(rating, selected.toList(), comment) }) {
+                Text("提交评价", color = MaisonGold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消", color = MaisonMuted) }
+        }
+    )
 }

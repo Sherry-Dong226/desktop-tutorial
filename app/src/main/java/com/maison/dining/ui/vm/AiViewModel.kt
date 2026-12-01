@@ -117,7 +117,7 @@ class AiViewModel(
                 return@launch
             }
 
-            val dishes = repository.availableDishList()
+            val dishes = repository.availableDishList().filter { !it.soldOut }
             val result = aiClient.planMenu(config, brief, dishes, previous)
 
             when (result) {
