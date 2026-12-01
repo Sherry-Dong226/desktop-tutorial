@@ -64,6 +64,9 @@ interface DishDao {
     suspend fun fillImageAsset(id: String, asset: String)
 
     /** 后厨「沽清」：卖完临时标记，菜单里仍显示但不可下单。 */
+    @Query("UPDATE dishes SET price = :price WHERE id = :id")
+    suspend fun updatePrice(id: String, price: Int)
+
     @Query("UPDATE dishes SET soldOut = :soldOut WHERE id = :id")
     suspend fun setSoldOut(id: String, soldOut: Boolean)
 

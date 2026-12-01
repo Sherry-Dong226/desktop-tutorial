@@ -101,6 +101,13 @@ class MaisonRepository(private val db: AppDatabase) {
         if (missing.isNotEmpty()) {
             dishDao.upsertAll(missing)
         }
+
+        // 菜单改版（v1.8.0 整体调价）：只同步一次，之后店长手动改的价格不会被覆盖
+        val menuRev = settingDao.get("menu_rev")?.toIntOrNull() ?: 0
+        if (menuRev < 2) {
+            SeedData.dishes().forEach { dish -> dishDao.updatePrice(dish.id, dish.price) }
+            settingDao.put(Setting(("menu_rev"), "2"))
+        }
         if (memberDao.get() == null) {
             memberDao.upsert(SeedData.member())
         }
