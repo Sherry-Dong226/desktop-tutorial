@@ -126,13 +126,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             QuickActions(
                 onReserve = { onNavigate(Routes.RESERVATION_NEW) },
                 onOrders = { onNavigate(Routes.ORDERS) },
-                onKitchen = {
-                    if (OperatorSession.unlocked) {
-                        onNavigate(Routes.KITCHEN)
-                    } else {
-                        showOperatorLogin = true
-                    }
-                },
+                // 每次进入都要输密码：不做"本次会话已解锁"的捷径
+                onKitchen = { showOperatorLogin = true },
                 onSettings = { onNavigate(Routes.SETTINGS) }
             )
         }

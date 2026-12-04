@@ -137,13 +137,10 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
                     EntryRow("AI 侍酒师", Icons.Filled.AutoAwesome) { onNavigate(Routes.AI) }
                     Divider()
                     EntryRow("后厨管理", Icons.Filled.Kitchen) {
-                        if (OperatorSession.unlocked) {
-                            onNavigate(Routes.KITCHEN)
-                        } else {
-                            password = ""
-                            passwordError = null
-                            showOperatorLogin = true
-                        }
+                        // 每次进入都要输密码
+                        password = ""
+                        passwordError = null
+                        showOperatorLogin = true
                     }
                     Divider()
                     EntryRow("设置与关于", Icons.Filled.Settings) { onNavigate(Routes.SETTINGS) }

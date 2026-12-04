@@ -114,6 +114,11 @@ fun KitchenScreen(onBack: () -> Unit) {
             Categories.label(it.category).contains(query, true)
     }
 
+    // 离开后厨就自动上锁：下次进入必须重新输入店长密码
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { OperatorSession.lock() }
+    }
+
     if (!OperatorSession.unlocked) {
         Column(modifier = Modifier.fillMaxSize()) {
             MaisonTopBar(title = "后厨管理", subtitle = "KITCHEN", onBack = onBack)
