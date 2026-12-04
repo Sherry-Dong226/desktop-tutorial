@@ -1,5 +1,8 @@
 package com.maison.dining.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.maison.dining.data.DishSold
+import com.maison.dining.data.BusinessBrief
 import com.maison.dining.ui.OperatorSession
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Lock
@@ -96,7 +99,7 @@ fun KitchenScreen(onBack: () -> Unit) {
     val ratingMap = dishRatings.associateBy { it.dishId }
 
     val aiClient = rememberAiClient()
-    var brief by remember { mutableStateOf<String?>(null) }
+    var brief by remember { mutableStateOf<BusinessBrief?>(null) }
     var briefLoading by remember { mutableStateOf(false) }
     var briefError by remember { mutableStateOf<String?>(null) }
     val weekTotal = weekPoints.sumOf { it.second }
@@ -323,14 +326,81 @@ fun KitchenScreen(onBack: () -> Unit) {
                                     )
                                 }
                             }
-                            if (brief != null) {
-                                Spacer(Modifier.height(10.dp))
+                            val report = brief
+                            if (report != null) {
+                                Spacer(Modifier.height(12.dp))
+
+                                // 折线图：近 7 天营业额（本地数据，模型负责解读）
                                 Text(
-                                    text = brief!!,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
-                                    lineHeight = 22.sp
+                                    text = "近 7 天营业额",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaisonMuted
                                 )
+                                Spacer(Modifier.height(6.dp))
+                                MiniLineChart(points = weekPoints)
+
+                                if (soldToday.isNotEmpty()) {
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        text = "今日销量 Top${minOf(5, soldToday.size)}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaisonMuted
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    TopDishBars(items = soldToday.take(5))
+                                }
+
+                                Spacer(Modifier.height(12.dp))
+                                if (report.headline.isNotBlank()) {
+                                    Text(
+                                        text = report.headline,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaisonGold
+                                    )
+                                }
+                                if (report.trend.isNotBlank()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = report.trend,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+                                        lineHeight = 21.sp
+                                    )
+                                }
+                                if (report.highlights.isNotEmpty()) {
+                                    Spacer(Modifier.height(10.dp))
+                                    Text(
+                                        text = "数据发现",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaisonMuted
+                                    )
+                                    report.highlights.forEach { item ->
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            text = "· $item",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.86f),
+                                            lineHeight = 19.sp
+                                        )
+                                    }
+                                }
+                                if (report.actions.isNotEmpty()) {
+                                    Spacer(Modifier.height(10.dp))
+                                    Text(
+                                        text = "建议动作",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaisonMuted
+                                    )
+                                    report.actions.forEachIndexed { index, item ->
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            text = "${index + 1}. $item",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            lineHeight = 19.sp
+                                        )
+                                    }
+                                }
                             }
                             if (briefError != null) {
                                 Spacer(Modifier.height(10.dp))
@@ -741,3 +811,127 @@ private fun startOfTodayMillis(): Long =
         .atStartOfDay(java.time.ZoneId.systemDefault())
         .toInstant()
         .toEpochMilli()
+
+/* ------------------------- 折线图（近 7 天营业额） ------------------------- */
+
+@Composable
+private fun MiniLineChart(points: List<Pair<String, Int>>, modifier: Modifier = Modifier) {
+    val max = (points.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+    Column(modifier = modifier.fillMaxWidth()) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxWidth().height(112.dp)) {
+            if (points.size < 2) return@Canvas
+            val padTop = 12.dp.toPx()
+            val padBottom = 8.dp.toPx()
+            val usable = (size.height - padTop - padBottom).coerceAtLeast(1f)
+            val stepX = size.width / (points.size - 1)
+            val pts = points.mapIndexed { index, point ->
+                androidx.compose.ui.geometry.Offset(
+                    index * stepX,
+                    padTop + usable * (1f - point.second.toFloat() / max)
+                )
+            }
+
+            // 三条横向网格
+            for (g in 0..2) {
+                val y = padTop + usable * g / 2f
+                drawLine(
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f),
+                    start = androidx.compose.ui.geometry.Offset(0f, y),
+                    end = androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = 1f
+                )
+            }
+
+            // 折线下方渐变
+            val area = androidx.compose.ui.graphics.Path().apply {
+                moveTo(pts.first().x, size.height)
+                pts.forEach { lineTo(it.x, it.y) }
+                lineTo(pts.last().x, size.height)
+                close()
+            }
+            drawPath(
+                path = area,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(MaisonGold.copy(alpha = 0.32f), androidx.compose.ui.graphics.Color.Transparent)
+                )
+            )
+
+            // 折线
+            val line = androidx.compose.ui.graphics.Path().apply {
+                moveTo(pts.first().x, pts.first().y)
+                pts.drop(1).forEach { lineTo(it.x, it.y) }
+            }
+            drawPath(
+                path = line,
+                color = MaisonGold,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.dp.toPx(),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+            )
+
+            // 数据点
+            pts.forEach { point ->
+                drawCircle(color = MaisonGold, radius = 3.dp.toPx(), center = point)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            points.forEach { point ->
+                Text(
+                    text = point.first,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaisonMuted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/* ------------------------- 今日销量条形图 ------------------------- */
+
+@Composable
+private fun TopDishBars(items: List<DishSold>, modifier: Modifier = Modifier) {
+    val max = (items.maxOfOrNull { it.qty } ?: 1).coerceAtLeast(1)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        items.forEach { item ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.dishName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.width(92.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(9.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(item.qty.toFloat() / max)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(MaisonGold)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${item.qty} 份",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaisonGold
+                )
+            }
+        }
+    }
+}

@@ -58,6 +58,20 @@ sealed class AiResult {
     ) : AiResult()
 }
 
+/**
+ * 经营简报：模型读本机数据后给出的结构化结论。
+ * 图表用本地数据绘制，模型只负责"解读 + 建议"。
+ */
+data class BusinessBrief(
+    val headline: String,
+    val trend: String,
+    val highlights: List<String>,
+    val actions: List<String>
+) {
+    val isEmpty: Boolean
+        get() = headline.isBlank() && trend.isBlank() && highlights.isEmpty() && actions.isEmpty()
+}
+
 /* ---------------- 客户端 ---------------- */
 
 class AiClient(
@@ -147,34 +161,77 @@ class AiClient(
      * 经营简报：把本机近 7 天的经营数据交给模型，让它给 3 条可执行的建议。
      * 纯文本输出，不走 JSON 模式。
      */
-    suspend fun businessBrief(config: ApiConfig, stats: String): Result<String> = withContext(Dispatchers.IO) {
-        if (config.apiKey.isBlank()) {
-            return@withContext Result.failure(
-                IllegalStateException("还没有配置 AI 密钥。请到「设置 → AI 服务」填入 DeepSeek API Key 后再试。")
-            )
-        }
-        val messages = JSONArray()
-            .put(
-                JSONObject().put("role", "system").put(
-                    "content",
-                    "你是法式餐厅的运营顾问。根据给出的经营数据，用中文输出 3 条具体、可执行的经营建议，" +
-                        "每条不超过 40 字，用 1. 2. 3. 编号，只输出这三条，不要寒暄。"
+    /**
+     * 经营简报：把本机经营数据交给模型，让它按固定 JSON 结构输出
+     * 「一句话结论 + 趋势解读 + 3 条发现 + 3 条动作」。
+     * 图表（折线/柱状）由界面用本地数据绘制，模型负责解读。
+     */
+    suspend fun businessBrief(config: ApiConfig, stats: String): Result<BusinessBrief> =
+        withContext(Dispatchers.IO) {
+            if (config.apiKey.isBlank()) {
+                return@withContext Result.failure(
+                    IllegalStateException("还没有配置 AI 密钥。请到「设置 → AI 服务」填入 DeepSeek API Key 后再试。")
                 )
-            )
-            .put(JSONObject().put("role", "user").put("content", stats))
+            }
+            val messages = JSONArray()
+                .put(
+                    JSONObject().put("role", "system").put(
+                        "content",
+                        """
+                        你是 MAISON 法式餐厅的运营顾问，服务对象是店长。
+                        根据给出的经营数据，输出 json（不要 Markdown、不要多余文字），结构：
+                        {"headline":"一句话结论(≤24字)","trend":"近 7 天趋势解读(≤90字，要具体到数字与变化方向)","highlights":["发现1","发现2","发现3"],"actions":["动作1","动作2","动作3"]}
+                        要求：
+                        1. highlights 每条 ≤40 字，必须引用数据里的具体数字（营业额、订单数、销量、评分等）；
+                        2. actions 每条 ≤36 字，必须是可执行的具体动作（改菜单/定价/排班/推广），不要空话；
+                        3. trend 要说清"哪几天高、哪几天低、为什么可能、下一步看什么"；
+                        4. 数据没有提供的信息不要编造。
+                        """.trimIndent()
+                    )
+                )
+                .put(JSONObject().put("role", "user").put("content", stats))
 
-        when (
-            val outcome = requestCompletion(
-                config,
-                messages,
-                maxTokens = 400,
-                temperature = 0.6,
-                jsonMode = false
-            )
-        ) {
-            is HttpOutcome.Error -> Result.failure(IllegalStateException(outcome.message))
-            is HttpOutcome.Ok -> Result.success(outcome.content.trim())
+            when (
+                val outcome = requestCompletion(
+                    config,
+                    messages,
+                    maxTokens = 700,
+                    temperature = 0.5,
+                    jsonMode = true
+                )
+            ) {
+                is HttpOutcome.Error -> Result.failure(IllegalStateException(outcome.message))
+                is HttpOutcome.Ok -> Result.success(parseBrief(outcome.content))
+            }
         }
+
+    /** 解析简报 JSON；解析失败时把原文放进 headline，保证界面上仍有内容。 */
+    private fun parseBrief(content: String): BusinessBrief {
+        val jsonText = extractJson(content)
+        val parsed = if (jsonText != null) runCatching { JSONObject(jsonText) }.getOrNull() else null
+        if (parsed == null) {
+            return BusinessBrief(
+                headline = "模型返回的内容无法解析",
+                trend = content.trim().take(400),
+                highlights = emptyList(),
+                actions = emptyList()
+            )
+        }
+        val root = parsed
+
+        fun listOf(key: String): List<String> {
+            val arr = root.optJSONArray(key) ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                arr.optString(i).trim().ifBlank { null }
+            }.take(6)
+        }
+
+        return BusinessBrief(
+            headline = root.optString("headline").trim(),
+            trend = root.optString("trend").trim(),
+            highlights = listOf("highlights"),
+            actions = listOf("actions")
+        )
     }
 
     /**
