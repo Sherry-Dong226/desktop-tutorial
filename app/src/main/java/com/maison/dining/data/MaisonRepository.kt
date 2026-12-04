@@ -52,6 +52,16 @@ class MaisonRepository(private val db: AppDatabase) {
     /** 近 N 天每日营业额（本地时区按天聚合），供后厨趋势图使用。 */
     fun dailyTotals(since: Long): Flow<List<DailyTotal>> = orderDao.observeDailyTotals(since)
 
+    /** 今日营业总额（后厨看板）。 */
+    fun revenueSince(since: Long): Flow<Int> = orderDao.observeRevenueSince(since)
+
+    /** 今日单品销量（后厨看板，每道菜卖了几份）。 */
+    fun soldSince(since: Long): Flow<List<DishSold>> = orderDao.observeSoldSince(since)
+
+    /** 某门店某日某时段的已有订座，用来算余位。 */
+    fun reservationsAt(store: String, date: String, time: String): Flow<List<Reservation>> =
+        reservationDao.observeSlot(store, date, time)
+
     fun reviewFor(orderId: Long): Flow<Review?> = reviewDao.observeForOrder(orderId)
 
     fun dishRating(dishId: String): Flow<DishRatingSummary?> = dishRatingDao.observeSummary(dishId)

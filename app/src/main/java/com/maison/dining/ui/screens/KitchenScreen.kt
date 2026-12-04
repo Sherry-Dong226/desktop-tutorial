@@ -87,6 +87,10 @@ fun KitchenScreen(onBack: () -> Unit) {
     val ratingCount by repository.reviewCount.collectAsStateWithLifecycle(0)
     val weekStart = remember { weekStartMillis() }
     val dailyTotals by repository.dailyTotals(weekStart).collectAsStateWithLifecycle(emptyList())
+    val todayStart = remember { startOfTodayMillis() }
+    val todayRevenue by repository.revenueSince(todayStart).collectAsStateWithLifecycle(0)
+    val soldToday by repository.soldSince(todayStart).collectAsStateWithLifecycle(emptyList())
+    val soldMap = remember(soldToday) { soldToday.associate { it.dishId to it.qty } }
     val weekPoints = remember(dailyTotals) { buildWeekPoints(dailyTotals) }
     val dishRatings by repository.dishRatings.collectAsStateWithLifecycle(emptyList())
     val ratingMap = dishRatings.associateBy { it.dishId }
@@ -167,19 +171,25 @@ fun KitchenScreen(onBack: () -> Unit) {
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("累计订单", "$orderCount", Modifier.weight(1f))
-                StatTile("营业额", money(revenue), Modifier.weight(1f))
-                StatTile("在售菜品", "${dishes.count { it.available }}", Modifier.weight(1f))
+                StatTile("今日营业", money(todayRevenue), Modifier.weight(1f))
+                StatTile("今日销量", "${soldToday.sumOf { it.qty }} 份", Modifier.weight(1f))
+                StatTile("今日沽清", "${dishes.count { it.soldOut }}", Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("累计订单", "$orderCount", Modifier.weight(1f))
+                StatTile("累计营业额", money(revenue), Modifier.weight(1f))
                 StatTile(
                     "顾客评分",
                     if (ratingCount > 0) "%.1f".format(averageRating ?: 0.0) + "（$ratingCount）" else "暂无",
                     Modifier.weight(1f)
                 )
-                StatTile("今日沽清", "${dishes.count { it.soldOut }}", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("在售菜品", "${dishes.count { it.available }} 道", Modifier.weight(1f))
                 StatTile("近 7 日", money(weekTotal), Modifier.weight(1f))
+                StatTile("今日单价均值", money(if (soldToday.sumOf { it.qty } > 0) todayRevenue / soldToday.sumOf { it.qty } else 0), Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
             Text(
@@ -291,6 +301,8 @@ fun KitchenScreen(onBack: () -> Unit) {
                                                             else "暂无评分"
                                                         )
                                                         appendLine("在售菜品：${dishes.count { it.available }} 道，今日沽清：$soldOut 道")
+                                                        appendLine("今日营业：¥$todayRevenue，今日销量：" +
+                                                            soldToday.take(5).joinToString("、") { "${it.dishName}×${it.qty}" })
                                                         append("请据此给出 3 条经营建议。")
                                                     }
                                                     aiClient.businessBrief(config, stats)
@@ -363,6 +375,13 @@ fun KitchenScreen(onBack: () -> Unit) {
                                     text = "${Categories.label(dish.category)} · ${money(dish.price)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaisonMuted
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                val soldQty = soldMap[dish.id] ?: 0
+                                Text(
+                                    text = "今日 $soldQty 份",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (soldQty > 0) MaisonGold else MaisonMuted
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 val summary = ratingMap[dish.id]
@@ -710,3 +729,10 @@ private fun buildWeekPoints(daily: List<DailyTotal>): List<Pair<String, Int>> {
         "${date.monthValue}/${date.dayOfMonth}" to (byDay[date.toString()] ?: 0)
     }
 }
+
+/** 今日 0 点的时间戳：今日营业、今日销量都从这一刻算起。 */
+private fun startOfTodayMillis(): Long =
+    java.time.LocalDate.now()
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()

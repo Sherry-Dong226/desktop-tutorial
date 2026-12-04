@@ -15,6 +15,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class QaMessage(
+    val question: String,
+    val answer: String? = null,
+    val error: String? = null
+)
+
 data class AiUiState(
     val guests: Int = 2,
     val budget: Int = 600,
@@ -27,7 +33,10 @@ data class AiUiState(
     val missingKey: Boolean = false,
     val refine: String = "",
     val lastBrief: AiBrief? = null,
-    val logs: List<AiLog> = emptyList()
+    val logs: List<AiLog> = emptyList(),
+    val qaInput: String = "",
+    val qaMessages: List<QaMessage> = emptyList(),
+    val qaLoading: Boolean = false
 )
 
 class AiViewModel(
@@ -165,6 +174,50 @@ class AiViewModel(
                     )
                 }
             }
+        }
+    }
+
+    fun setQaInput(value: String) {
+        _state.update { it.copy(qaInput = value.take(120)) }
+    }
+
+    /** 自由提问：顾客问什么答什么，上下文保留最近 6 轮。 */
+    fun askQuestion() {
+        val current = _state.value
+        val question = current.qaInput.trim()
+        if (question.isEmpty() || current.qaLoading) return
+
+        _state.update {
+            it.copy(
+                qaInput = "",
+                qaLoading = true,
+                qaMessages = it.qaMessages + QaMessage(question = question)
+            )
+        }
+
+        viewModelScope.launch {
+            config = repository.apiConfig()
+            if (config.apiKey.isBlank()) {
+                _state.update { it.copy(qaLoading = false, missingKey = true) }
+                finishQa(question, error = "还没有配置 AI 密钥，请到「设置 → AI 服务」填入 API Key。")
+                return@launch
+            }
+            val dishes = repository.availableDishList()
+            val history = _state.value.qaMessages
+                .filter { it.answer != null }
+                .map { it.question to it.answer!! }
+            aiClient.ask(config, question, history, dishes)
+                .onSuccess { finishQa(question, answer = it) }
+                .onFailure { finishQa(question, error = it.message ?: "回答失败，请重试") }
+        }
+    }
+
+    private fun finishQa(question: String, answer: String? = null, error: String? = null) {
+        _state.update { state ->
+            val list = state.qaMessages.toMutableList()
+            val index = list.indexOfLast { it.question == question }
+            if (index >= 0) list[index] = list[index].copy(answer = answer, error = error)
+            state.copy(qaMessages = list, qaLoading = false)
         }
     }
 

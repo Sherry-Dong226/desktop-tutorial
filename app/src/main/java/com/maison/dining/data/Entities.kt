@@ -131,6 +131,24 @@ data class DailyTotal(
     val total: Int
 )
 
+/** 今日单品销量：后厨看板用来显示"这道菜今天卖了几份"。 */
+data class DishSold(
+    val dishId: String,
+    val dishName: String,
+    val qty: Int
+)
+
+/** 时段桌位余量：订座页按大/中/小桌显示还能订几桌。 */
+data class TableSlot(
+    val kind: String,
+    val label: String,
+    val seats: Int,
+    val total: Int,
+    val taken: Int
+) {
+    val left: Int get() = (total - taken).coerceAtLeast(0)
+}
+
 /** 单道菜的星级评分（1–5 星），同一道菜可以有多条。 */
 @Entity(tableName = "dish_ratings")
 data class DishRating(

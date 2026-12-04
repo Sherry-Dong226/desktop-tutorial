@@ -22,8 +22,8 @@ android {
         applicationId = "com.maison.dining"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "1.9.3"
+        versionCode = 17
+        versionName = "2.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 

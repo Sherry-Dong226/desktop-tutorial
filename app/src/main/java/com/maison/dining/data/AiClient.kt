@@ -177,6 +177,61 @@ class AiClient(
         }
     }
 
+    /**
+     * 自由问答：顾客可以问任何关于菜品、酒水、搭配、忌口的问题。
+     * 纯文本回答，走非 JSON 模式；菜单事实由本地传入，模型只负责解释与建议。
+     */
+    suspend fun ask(
+        config: ApiConfig,
+        question: String,
+        history: List<Pair<String, String>>,
+        dishes: List<Dish>
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (config.apiKey.isBlank()) {
+            return@withContext Result.failure(
+                IllegalStateException("还没有配置 AI 密钥。请到「设置 → AI 服务」填入 DeepSeek API Key 后再试。")
+            )
+        }
+
+        val menu = dishes.joinToString("\n") { dish ->
+            "- ${dish.name}（${dish.nameEn}）｜${Categories.label(dish.category)}｜¥${dish.price}｜" +
+                "标签：${dish.tagList.joinToString("、").ifBlank { "无" }}｜${dish.description}"
+        }
+
+        val system = """
+            你是 MAISON 法式餐厅的驻店侍酒师，语气专业、简短、友好。
+            顾客会问你关于菜单、酒水、搭配、忌口、上菜顺序、用餐礼仪的各种问题，请直接回答。
+            规则：
+            1. 只能依据【本店菜单】里的事实回答，菜单上没有的菜不要编造；不确定就说"建议到店和厨师确认"；
+            2. 涉及忌口、过敏、酒精、咖啡因时，要给明确提醒；
+            3. 中文回答，2–4 句，不要长篇大论，不要用 Markdown。
+
+            【本店菜单】
+            $menu
+        """.trimIndent()
+
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", system))
+        history.takeLast(6).forEach { (q, a) ->
+            messages.put(JSONObject().put("role", "user").put("content", q))
+            messages.put(JSONObject().put("role", "assistant").put("content", a))
+        }
+        messages.put(JSONObject().put("role", "user").put("content", question))
+
+        when (
+            val outcome = requestCompletion(
+                config,
+                messages,
+                maxTokens = 500,
+                temperature = 0.7,
+                jsonMode = false
+            )
+        ) {
+            is HttpOutcome.Error -> Result.failure(IllegalStateException(outcome.message))
+            is HttpOutcome.Ok -> Result.success(outcome.content.trim())
+        }
+    }
+
     /* ---------------- 内部实现 ---------------- */
 
     private sealed class HttpOutcome {

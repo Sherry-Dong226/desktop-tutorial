@@ -155,6 +155,19 @@ interface OrderDao {
     )
     fun observeDailyTotals(since: Long): Flow<List<DailyTotal>>
 
+    /** 今日营业总额（不含已取消订单）。 */
+    @Query("SELECT COALESCE(SUM(total), 0) FROM orders WHERE status != '已取消' AND createdAt >= :since")
+    fun observeRevenueSince(since: Long): Flow<Int>
+
+    /** 今日单品销量（按菜品聚合，不含已取消订单）。 */
+    @Query(
+        "SELECT oi.dishId AS dishId, oi.dishName AS dishName, SUM(oi.qty) AS qty " +
+            "FROM order_items oi INNER JOIN orders o ON o.id = oi.orderId " +
+            "WHERE o.status != '已取消' AND o.createdAt >= :since " +
+            "GROUP BY oi.dishId, oi.dishName ORDER BY qty DESC"
+    )
+    fun observeSoldSince(since: Long): Flow<List<DishSold>>
+
     @Query("DELETE FROM orders")
     suspend fun clearOrders()
 
@@ -175,6 +188,12 @@ interface ReservationDao {
 
     @Query("DELETE FROM reservations WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query(
+        "SELECT * FROM reservations WHERE store = :store AND date = :date AND time = :time " +
+            "AND status != '已取消'"
+    )
+    fun observeSlot(store: String, date: String, time: String): Flow<List<Reservation>>
 
     @Query("SELECT COUNT(*) FROM reservations WHERE status = '待到店'")
     fun observeWaitingCount(): Flow<Int>

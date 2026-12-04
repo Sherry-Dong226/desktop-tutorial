@@ -1,5 +1,11 @@
 package com.maison.dining.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maison.dining.data.TablePlan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,6 +77,16 @@ fun ReservationScreen(onBack: () -> Unit, onDone: () -> Unit) {
     var submitting by remember { mutableStateOf(false) }
     var showSuccess by remember { mutableStateOf(false) }
 
+    // 当前门店 + 日期 + 时段的已有订座，用来算余位
+    val isoDate = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    val slotReservations by repository.reservationsAt(store, isoDate, time)
+        .collectAsStateWithLifecycle(emptyList())
+    val takenByKind = remember(slotReservations) {
+        slotReservations.groupingBy { TablePlan.kindOf(it.guests) }.eachCount()
+    }
+    val chosenKind = TablePlan.kindFor(guests)
+    val chosenLeft = (chosenKind.total - (takenByKind[chosenKind.key] ?: 0)).coerceAtLeast(0)
+
     Column(modifier = Modifier.fillMaxSize()) {
         MaisonTopBar(title = "在线订座", subtitle = "RESERVATION", onBack = onBack)
 
@@ -118,6 +134,59 @@ fun ReservationScreen(onBack: () -> Unit, onDone: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 times.drop(4).forEach { value ->
                     ChoiceChip(value, time == value) { time = value }
+                }
+            }
+
+            Spacer(Modifier.height(22.dp))
+            SectionHeader(title = "余位", eyebrow = "TABLES")
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "当前时段还能订的桌位（已扣除其他客人的订座）",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaisonMuted
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TablePlan.kinds.forEach { kind ->
+                    val taken = takenByKind[kind.key] ?: 0
+                    val left = (kind.total - taken).coerceAtLeast(0)
+                    val selected = chosenKind.key == kind.key
+                    val enabled = left > 0
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (selected) MaisonGold.copy(alpha = 0.16f)
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            .border(
+                                1.dp,
+                                if (selected) MaisonGold else MaterialTheme.colorScheme.outline,
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable(enabled = enabled) { guests = kind.seats.coerceAtMost(12) }
+                            .padding(horizontal = 10.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = kind.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (enabled) MaterialTheme.colorScheme.onBackground else MaisonMuted
+                        )
+                        Text(
+                            text = kind.hint,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaisonMuted
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (enabled) "余 $left / ${kind.total}" else "已订满",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (!enabled) MaterialTheme.colorScheme.error
+                            else if (left <= 1) MaisonGold
+                            else MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                 }
             }
 
@@ -203,11 +272,13 @@ fun ReservationScreen(onBack: () -> Unit, onDone: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = chosenLeft > 0 && !submitting,
                 loading = submitting
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "提交后会写入本机数据库，可在「我的订座」里查看或取消。",
+                text = if (chosenLeft > 0) "提交后会写入本机数据库，可在「我的订座」里查看或取消。"
+                else "当前时段${chosenKind.label}已订满，换一个时段或桌型即可继续。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaisonMuted
             )

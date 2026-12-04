@@ -1,5 +1,7 @@
 package com.maison.dining.ui.screens
 
+import androidx.compose.ui.unit.sp
+import com.maison.dining.ui.vm.QaMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -456,6 +458,66 @@ fun AiScreen(onOpenSettings: () -> Unit, onGoCart: () -> Unit) {
             }
 
             item {
+                Spacer(Modifier.height(18.dp))
+                MaisonCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "向侍酒师提问",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "关于菜品、酒水、搭配、忌口、上菜顺序……有任何想咨询的问题，都可以直接问我。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaisonMuted,
+                            lineHeight = 18.sp
+                        )
+                        if (state.qaMessages.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            state.qaMessages.takeLast(6).forEach { message ->
+                                QaBubble(message)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = state.qaInput,
+                            onValueChange = viewModel::setQaInput,
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = {
+                                Text(
+                                    "例如：生蚝和龙虾点哪个更合适？不吃生食该怎么点？",
+                                    color = MaisonMuted,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaisonGold.copy(alpha = 0.6f),
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                                cursorColor = MaisonGold
+                            )
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        GoldButton(
+                            text = "发送问题",
+                            onClick = { viewModel.askQuestion() },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = state.qaInput.isNotBlank() && !state.qaLoading,
+                            loading = state.qaLoading
+                        )
+                    }
+                }
+            }
+
+            item {
                 Spacer(Modifier.height(24.dp))
                 Row(modifier = Modifier.padding(horizontal = 20.dp)) {
                     SectionHeader(title = "AI 记录", eyebrow = "HISTORY")
@@ -540,6 +602,40 @@ fun AiScreen(onOpenSettings: () -> Unit, onGoCart: () -> Unit) {
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onBackground
             ) { Text(data.visuals.message) }
+        }
+    }
+}
+
+/* ------------------------- 自由问答气泡 ------------------------- */
+
+@Composable
+private fun QaBubble(message: QaMessage) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(
+            text = "你：" + message.question,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaisonGold
+        )
+        Spacer(Modifier.height(3.dp))
+        when {
+            message.error != null -> Text(
+                text = message.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+
+            message.answer != null -> Text(
+                text = message.answer,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+                lineHeight = 21.sp
+            )
+
+            else -> Text(
+                text = "侍酒师正在思考…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaisonMuted
+            )
         }
     }
 }
