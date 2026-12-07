@@ -1,5 +1,12 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
+<p align="center">
+  <a href="https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0">
+    <img src="docs/qr-download.png" width="300" alt="扫码下载 MAISON 私宴 Android 版" />
+  </a>
+</p>
+
+
 > **Android 完整版下载入口**：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0
 > 安装包直链（约 15.6 MB）：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk
 
