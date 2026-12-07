@@ -1,5 +1,9 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
+> **Android 完整版下载入口**：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0
+> 安装包直链（约 15.6 MB）：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk
+
+
 
 
 > 《数智编程技术基础及应用》个人标志性成果 · 作者：董馨然 · 学号：1025007566 · 仓库：https://github.com/Sherry-Dong226/desktop-tutorial
@@ -9,7 +13,7 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
 - 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
 - AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志；推荐时只从「在售且未沽清」的菜里挑
-- 安装包：`release/MAISON-私宴-v2.1.0.apk`（签名版，见 Release 页）
+- 安装包：[GitHub Releases v2.1.0](https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0)（[直链下载](https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk)）
 
 ## 功能模块
 
