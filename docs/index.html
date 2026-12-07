@@ -453,7 +453,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchView(t.da
 window.addEventListener('resize', () => { if (!$('#dash').classList.contains('hidden')) drawLine(); });
 
 /* ---------------- 启动 ---------------- */
-fetch('dishes.json').then(r => r.json()).then(data => {
+fetch('menu-data.json?v=1').then(r => r.json()).then(data => {
   DISHES = data;
   renderCats(); renderList(); renderBook();
 }).catch(() => {
