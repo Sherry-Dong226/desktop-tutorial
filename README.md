@@ -1,14 +1,17 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
 <p align="center">
-  <a href="https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0">
-    <img src="docs/qr-download.png" width="300" alt="扫码下载 MAISON 私宴 Android 版" />
+  <a href="https://sherry-dong226.github.io/desktop-tutorial/maison-v2.1.0.apk">
+    <img src="docs/qr-download.png" width="300" alt="扫码下载 MAISON 私宴 APK 安装包" />
   </a>
 </p>
 
-
-> **Android 完整版下载入口**：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0
-> 安装包直链（约 15.6 MB）：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk
+> **交付物：可安装的 Android APK**（原生应用，非网页 / 非小程序 / 非 H5）
+> - 扫码（上方二维码）→ 直接下载 APK 安装包
+> - 镜像直链：https://sherry-dong226.github.io/desktop-tutorial/maison-v2.1.0.apk
+> - GitHub 直链：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk
+> - Release 页：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0
+> - 包名 `com.maison.dining` · versionName 2.1.0 / versionCode 19 · minSdk 26（Android 8.0+）· targetSdk 34 · 已签名
 
 
 
