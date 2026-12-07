@@ -1,8 +1,5 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
-> **在线体验入口（网页版，无需安装）**：https://sherry-dong226.github.io/desktop-tutorial/
-> 需要完整体验（真实 AI 调用、订单流转、本机数据库）请下载 Android 安装包：
-> https://github.com/Sherry-Dong226/desktop-tutorial/raw/main/release/MAISON-%E7%A7%81%E5%AE%B4-v2.1.0.apk
 
 
 > 《数智编程技术基础及应用》个人标志性成果 · 作者：董馨然 · 学号：1025007566 · 仓库：https://github.com/Sherry-Dong226/desktop-tutorial
