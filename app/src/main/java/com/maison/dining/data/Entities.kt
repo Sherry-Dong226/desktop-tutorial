@@ -41,15 +41,17 @@ data class Dish(
         get() = tags.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
-@Entity(tableName = "cart_items")
+@Entity(tableName = "cart_items", primaryKeys = ["memberId", "dishId"])
 data class CartItem(
-    @PrimaryKey val dishId: String,
+    val memberId: Long = 1,
+    val dishId: String,
     val qty: Int
 )
 
 @Entity(tableName = "orders")
 data class Order(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "1") val memberId: Long = 1,
     val createdAt: Long,
     val status: String,
     val mode: String,
@@ -74,6 +76,7 @@ data class OrderItem(
 @Entity(tableName = "reservations")
 data class Reservation(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "1") val memberId: Long = 1,
     val createdAt: Long,
     val date: String,
     val time: String,
@@ -90,7 +93,9 @@ data class Member(
     val phone: String,
     val points: Int,
     val totalSpend: Int,
-    val joinedAt: Long
+    val joinedAt: Long,
+    @ColumnInfo(defaultValue = "''") val passwordHash: String = "",
+    @ColumnInfo(defaultValue = "''") val passwordSalt: String = ""
 )
 
 @Entity(tableName = "ai_logs")
@@ -175,6 +180,7 @@ data class DishRatingSummary(
 @Entity(tableName = "coupons")
 data class Coupon(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "1") val memberId: Long = 1,
     val code: String,
     val title: String,
     val type: String,
@@ -307,6 +313,7 @@ object SettingsKeys {
     const val AI_BASE_URL = "ai_base_url"
     const val AI_API_KEY = "ai_api_key"
     const val AI_MODEL = "ai_model"
+    const val CURRENT_MEMBER_ID = "current_member_id"
     const val PENDING_ORDER_SOURCE = "pending_order_source"
     const val DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
     const val DEFAULT_MODEL = "deepseek-chat"

@@ -1,13 +1,21 @@
 package com.maison.dining.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
  * 唯一的数据入口：界面只跟仓库打交道，仓库读写 Room。
- * 这样订单、购物车、AI 记录都会在关掉应用后保留。
+ * 支持本机多账号：每个账号的订单、订座、优惠券、购物车互相独立；
+ * 后厨看板仍看全店（所有账号）的数据。
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MaisonRepository(private val db: AppDatabase) {
 
     private val dishDao = db.dishDao()
@@ -21,27 +29,62 @@ class MaisonRepository(private val db: AppDatabase) {
     private val aiLogDao = db.aiLogDao()
     private val settingDao = db.settingDao()
 
+    /** seedIfEmpty 完成前，界面先显示加载页，避免把“还没加载完”误判成“未登录”。 */
+    private val _ready = MutableStateFlow(false)
+    val ready: StateFlow<Boolean> = _ready
+
+    /** 当前登录账号 id（settings.current_member_id）。没登录时是 null。 */
+    private val currentId: Flow<Long?> = settingDao.observeAll()
+        .map { list -> list.firstOrNull { it.key == SettingsKeys.CURRENT_MEMBER_ID }?.value?.toLongOrNull() }
+        .distinctUntilChanged()
+
     /* ---------------- 只读流 ---------------- */
 
     val dishes: Flow<List<Dish>> = dishDao.observeAll()
     val availableDishes: Flow<List<Dish>> = dishDao.observeAvailable()
-    val cartLines: Flow<List<CartLine>> = cartDao.observeLines()
-    val cartQty: Flow<Int> = cartDao.observeQty()
-    val orders: Flow<List<OrderWithItems>> = orderDao.observeAll()
-    val reservations: Flow<List<Reservation>> = reservationDao.observeAll()
-    val member: Flow<Member?> = memberDao.observe()
+
+    /** 以下都是「当前登录账号」的数据，切账号后自动切换。 */
+    val cartLines: Flow<List<CartLine>> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList<CartLine>()) else cartDao.observeLines(id)
+    }
+    val cartQty: Flow<Int> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(0) else cartDao.observeQty(id)
+    }
+    val orders: Flow<List<OrderWithItems>> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList<OrderWithItems>()) else orderDao.observeByMember(id)
+    }
+    val reservations: Flow<List<Reservation>> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList<Reservation>()) else reservationDao.observeByMember(id)
+    }
+    val member: Flow<Member?> = memberDao.observeCurrent()
     val aiLogs: Flow<List<AiLog>> = aiLogDao.observe()
     val settings: Flow<List<Setting>> = settingDao.observeAll()
+
+    /** 后厨看板用：全店所有账号合计。 */
     val orderCount: Flow<Int> = orderDao.observeOrderCount()
     val revenue: Flow<Int> = orderDao.observeRevenue()
     val topDishes: Flow<List<DishSales>> = orderDao.observeTopDishes()
-    val waitingReservations: Flow<Int> = reservationDao.observeWaitingCount()
+    val allOrders: Flow<List<OrderWithItems>> = orderDao.observeAll()
+
+    /** 当前账号自己的订单数 / 待到店桌数。 */
+    val myOrderCount: Flow<Int> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(0) else orderDao.observeOrderCountByMember(id)
+    }
+    val waitingReservations: Flow<Int> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(0) else reservationDao.observeWaitingCountByMember(id)
+    }
+
     val reviews: Flow<List<Review>> = reviewDao.observeAll()
     val averageRating: Flow<Double?> = reviewDao.observeAverage()
     val reviewCount: Flow<Int> = reviewDao.observeCount()
     val dishRatings: Flow<List<DishRatingSummary>> = dishRatingDao.observeSummaries()
-    val coupons: Flow<List<Coupon>> = couponDao.observeAll()
-    val usableCoupons: Flow<List<Coupon>> = couponDao.observeByStatus(CouponStatus.USABLE)
+
+    val coupons: Flow<List<Coupon>> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList<Coupon>()) else couponDao.observeByMember(id)
+    }
+    val usableCoupons: Flow<List<Coupon>> = currentId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList<Coupon>()) else couponDao.observeByMemberAndStatus(id, CouponStatus.USABLE)
+    }
 
     val cartTotal: Flow<Int> = cartLines.map { lines ->
         lines.sumOf { (it.dish?.price ?: 0) * it.item.qty }
@@ -52,13 +95,13 @@ class MaisonRepository(private val db: AppDatabase) {
     /** 近 N 天每日营业额（本地时区按天聚合），供后厨趋势图使用。 */
     fun dailyTotals(since: Long): Flow<List<DailyTotal>> = orderDao.observeDailyTotals(since)
 
-    /** 今日营业总额（后厨看板）。 */
+    /** 今日营业总额（后厨看板，全店）。 */
     fun revenueSince(since: Long): Flow<Int> = orderDao.observeRevenueSince(since)
 
-    /** 今日单品销量（后厨看板，每道菜卖了几份）。 */
+    /** 今日单品销量（后厨看板，全店）。 */
     fun soldSince(since: Long): Flow<List<DishSold>> = orderDao.observeSoldSince(since)
 
-    /** 某门店某日某时段的已有订座，用来算余位。 */
+    /** 某门店某日某时段的已有订座，用来算余位（全店共享桌位）。 */
     fun reservationsAt(store: String, date: String, time: String): Flow<List<Reservation>> =
         reservationDao.observeSlot(store, date, time)
 
@@ -66,14 +109,82 @@ class MaisonRepository(private val db: AppDatabase) {
 
     fun dishRating(dishId: String): Flow<DishRatingSummary?> = dishRatingDao.observeSummary(dishId)
 
-    /** 用积分兑换一张优惠券：扣积分、生成券码。积分不足会抛错。 */
+    /* ---------------- 账号：登录 / 注册 / 退出 / 改密码 ---------------- */
+
+    private suspend fun currentMemberId(): Int? =
+        settingDao.get(SettingsKeys.CURRENT_MEMBER_ID)?.toIntOrNull()
+            ?.takeIf { memberDao.getById(it) != null }
+
+    private suspend fun requireMemberId(): Int = currentMemberId() ?: error("请先登录账号")
+
+    /** 登录：手机号只保留数字，密码用加盐 SHA-256 比对；成功后记到本机会话。 */
+    suspend fun login(phone: String, password: String): Result<Member> {
+        val normalized = AccountCrypto.normalizePhone(phone)
+        if (normalized.length < 6) return Result.failure(IllegalArgumentException("请输入正确的手机号"))
+        if (password.isEmpty()) return Result.failure(IllegalArgumentException("请输入密码"))
+        val member = memberDao.findByPhone(normalized)
+            ?: return Result.failure(IllegalArgumentException("这个手机号还没有注册"))
+        if (member.passwordHash != AccountCrypto.hash(member.passwordSalt, password)) {
+            return Result.failure(IllegalArgumentException("密码不正确"))
+        }
+        settingDao.put(Setting(SettingsKeys.CURRENT_MEMBER_ID, member.id.toString()))
+        return Result.success(member)
+    }
+
+    /** 注册并自动登录：手机号唯一，密码至少 6 位。 */
+    suspend fun register(name: String, phone: String, password: String): Result<Member> {
+        val displayName = name.trim()
+        val normalized = AccountCrypto.normalizePhone(phone)
+        if (displayName.isBlank()) return Result.failure(IllegalArgumentException("请填写称呼"))
+        if (normalized.length < 6) return Result.failure(IllegalArgumentException("请输入正确的手机号"))
+        if (password.length < 6) return Result.failure(IllegalArgumentException("密码至少 6 位"))
+        if (memberDao.findByPhone(normalized) != null) {
+            return Result.failure(IllegalArgumentException("这个手机号已经注册过了"))
+        }
+        val salt = AccountCrypto.newSalt()
+        val member = Member(
+            id = memberDao.maxId() + 1,
+            name = displayName,
+            phone = normalized,
+            points = 0,
+            totalSpend = 0,
+            joinedAt = System.currentTimeMillis(),
+            passwordHash = AccountCrypto.hash(salt, password),
+            passwordSalt = salt
+        )
+        memberDao.upsert(member)
+        settingDao.put(Setting(SettingsKeys.CURRENT_MEMBER_ID, member.id.toString()))
+        return Result.success(member)
+    }
+
+    /** 退出当前账号：只清会话，不动数据；下次进入需要重新输入手机号和密码。 */
+    suspend fun logout() {
+        settingDao.put(Setting(SettingsKeys.CURRENT_MEMBER_ID, ""))
+    }
+
+    /** 修改当前账号密码：校验旧密码，新密码至少 6 位。 */
+    suspend fun changePassword(oldPassword: String, newPassword: String): Result<Unit> {
+        val id = currentMemberId() ?: return Result.failure(IllegalArgumentException("请先登录账号"))
+        val member = memberDao.getById(id) ?: return Result.failure(IllegalArgumentException("账号不存在"))
+        if (member.passwordHash != AccountCrypto.hash(member.passwordSalt, oldPassword)) {
+            return Result.failure(IllegalArgumentException("当前密码不正确"))
+        }
+        if (newPassword.length < 6) return Result.failure(IllegalArgumentException("新密码至少 6 位"))
+        val salt = AccountCrypto.newSalt()
+        memberDao.updatePassword(id, AccountCrypto.hash(salt, newPassword), salt)
+        return Result.success(Unit)
+    }
+
+    /** 用积分兑换一张优惠券：只扣当前账号的积分。 */
     suspend fun redeemCoupon(template: CouponTemplate): Coupon = db.withTransaction {
-        val member = memberDao.get() ?: error("会员信息不存在")
+        val memberId = requireMemberId()
+        val member = memberDao.getById(memberId) ?: error("会员信息不存在")
         check(member.points >= template.pointsCost) {
             "积分不足：还差 ${template.pointsCost - member.points} 分"
         }
-        memberDao.addPoints(-template.pointsCost, 0)
+        memberDao.addPoints(memberId, -template.pointsCost, 0)
         val coupon = Coupon(
+            memberId = memberId.toLong(),
             code = "M" + (System.currentTimeMillis() % 1000000).toString().padStart(6, '0'),
             title = template.title,
             type = template.type,
@@ -90,6 +201,14 @@ class MaisonRepository(private val db: AppDatabase) {
     /* ---------------- 初始化 ---------------- */
 
     suspend fun seedIfEmpty() {
+        try {
+            seedInternal()
+        } finally {
+            _ready.value = true
+        }
+    }
+
+    private suspend fun seedInternal() {
         if (dishDao.count() == 0) {
             dishDao.upsertAll(SeedData.dishes())
         }
@@ -117,7 +236,7 @@ class MaisonRepository(private val db: AppDatabase) {
         if (menuRev < 5) {
             // 2 起：整体调价；3 起：再调价 + 下架 6 道菜（m8/m14/m15/m17/m24/m25）
             listOf("m8", "m14", "m15", "m17", "m24", "m25", "d3", "k3").forEach { gone ->
-                cartDao.remove(gone)
+                cartDao.removeForAll(gone)
                 dishDao.deleteById(gone)
             }
             SeedData.dishes().forEach { dish -> dishDao.updatePrice(dish.id, dish.price) }
@@ -130,9 +249,11 @@ class MaisonRepository(private val db: AppDatabase) {
             }
             settingDao.put(Setting("menu_rev", "6"))
         }
-        if (memberDao.get() == null) {
+        if (memberDao.count() == 0) {
             memberDao.upsert(SeedData.member())
         }
+        // 老版本升级：给没有密码的老账号补上默认密码 123456
+        memberDao.fillDefaultPassword(AccountCrypto.defaultHash(), AccountCrypto.DEFAULT_SALT)
         if (settingDao.get(SettingsKeys.AI_BASE_URL) == null) {
             settingDao.put(Setting(SettingsKeys.AI_BASE_URL, SettingsKeys.DEFAULT_BASE_URL))
         }
@@ -155,7 +276,7 @@ class MaisonRepository(private val db: AppDatabase) {
 
     suspend fun deleteDish(dishId: String) {
         db.withTransaction {
-            cartDao.remove(dishId)
+            cartDao.removeForAll(dishId)
             dishDao.deleteById(dishId)
         }
     }
@@ -190,12 +311,13 @@ class MaisonRepository(private val db: AppDatabase) {
         )
     }
 
-    /* ---------------- 购物车 ---------------- */
+    /* ---------------- 购物车（按当前账号） ---------------- */
 
     suspend fun addToCart(dishId: String, delta: Int = 1, source: String? = null) {
-        val current = cartDao.find(dishId)
+        val memberId = requireMemberId().toLong()
+        val current = cartDao.find(memberId, dishId)
         val next = (current?.qty ?: 0) + delta
-        if (next <= 0) cartDao.remove(dishId) else cartDao.upsert(CartItem(dishId, next))
+        if (next <= 0) cartDao.remove(memberId, dishId) else cartDao.upsert(CartItem(memberId, dishId, next))
         if (source != null) {
             settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, source))
         }
@@ -210,12 +332,19 @@ class MaisonRepository(private val db: AppDatabase) {
             .ifBlank { SettingsKeys.SOURCE_MANUAL }
 
     suspend fun setCartQty(dishId: String, qty: Int) {
-        if (qty <= 0) cartDao.remove(dishId) else cartDao.upsert(CartItem(dishId, qty))
+        val memberId = requireMemberId().toLong()
+        if (qty <= 0) cartDao.remove(memberId, dishId) else cartDao.upsert(CartItem(memberId, dishId, qty))
     }
 
-    suspend fun clearCart() = cartDao.clear()
+    suspend fun clearCart() {
+        val memberId = currentMemberId() ?: return
+        cartDao.clear(memberId.toLong())
+    }
 
-    suspend fun cartTotalNow(): Int = cartDao.lines().sumOf { (it.dish?.price ?: 0) * it.item.qty }
+    suspend fun cartTotalNow(): Int {
+        val memberId = currentMemberId() ?: return 0
+        return cartDao.lines(memberId.toLong()).sumOf { (it.dish?.price ?: 0) * it.item.qty }
+    }
 
     /* ---------------- 订单 ---------------- */
 
@@ -225,7 +354,9 @@ class MaisonRepository(private val db: AppDatabase) {
         source: String,
         couponId: Long = 0
     ): Long = db.withTransaction {
-        val lines = cartDao.lines().filter { it.dish != null && it.item.qty > 0 }
+        val memberId = requireMemberId()
+        val memberIdLong = memberId.toLong()
+        val lines = cartDao.lines(memberIdLong).filter { it.dish != null && it.item.qty > 0 }
         check(lines.isNotEmpty()) { "购物车是空的" }
         val soldOut = lines.filter { it.dish!!.soldOut }.map { it.dish!!.name }.distinct()
         check(soldOut.isEmpty()) { "「${soldOut.joinToString("、")}」已沽清，请先从购物车移除再下单。" }
@@ -234,7 +365,7 @@ class MaisonRepository(private val db: AppDatabase) {
         var discount = 0
         if (couponId > 0) {
             val coupon = couponDao.find(couponId)
-            if (coupon != null && coupon.status == CouponStatus.USABLE) {
+            if (coupon != null && coupon.memberId == memberIdLong && coupon.status == CouponStatus.USABLE) {
                 discount = coupon.discountFor(subtotal)
                 if (discount > 0) {
                     couponDao.updateStatus(coupon.id, CouponStatus.USED, System.currentTimeMillis())
@@ -245,6 +376,7 @@ class MaisonRepository(private val db: AppDatabase) {
         val points = total / 10
         val orderId = orderDao.insert(
             Order(
+                memberId = memberIdLong,
                 createdAt = System.currentTimeMillis(),
                 status = OrderStatus.PLACED,
                 mode = mode,
@@ -268,8 +400,8 @@ class MaisonRepository(private val db: AppDatabase) {
                 )
             }
         )
-        cartDao.clear()
-        memberDao.addPoints(points, total)
+        cartDao.clear(memberIdLong)
+        memberDao.addPoints(memberId, points, total)
         settingDao.put(Setting(SettingsKeys.PENDING_ORDER_SOURCE, SettingsKeys.SOURCE_MANUAL))
         orderId
     }
@@ -278,13 +410,13 @@ class MaisonRepository(private val db: AppDatabase) {
         orderDao.updateStatus(orderId, status)
     }
 
-    /** 取消订单：只有「已下单」可取消，同时回退积分与消费额 */
+    /** 取消订单：只有「已下单」可取消，同时回退该订单所属账号的积分与消费额 */
     suspend fun cancelOrder(orderId: Long) {
         db.withTransaction {
             val found = orderDao.find(orderId) ?: return@withTransaction
             if (found.order.status != OrderStatus.PLACED) return@withTransaction
             orderDao.updateStatus(orderId, OrderStatus.CANCELED)
-            memberDao.addPoints(-found.order.pointsEarned, -found.order.total)
+            memberDao.addPoints(found.order.memberId.toInt(), -found.order.pointsEarned, -found.order.total)
         }
     }
 
@@ -304,8 +436,10 @@ class MaisonRepository(private val db: AppDatabase) {
         store: String,
         note: String
     ): Long {
+        val memberId = requireMemberId().toLong()
         return reservationDao.insert(
             Reservation(
+                memberId = memberId,
                 createdAt = System.currentTimeMillis(),
                 date = date,
                 time = time,
@@ -328,7 +462,14 @@ class MaisonRepository(private val db: AppDatabase) {
     /* ---------------- 会员 ---------------- */
 
     suspend fun updateMemberProfile(name: String, phone: String) {
-        memberDao.updateProfile(name.trim(), phone.trim())
+        val id = requireMemberId()
+        val displayName = name.trim()
+        if (displayName.isBlank()) error("称呼不能为空")
+        val normalized = AccountCrypto.normalizePhone(phone)
+        if (normalized.length < 6) error("请输入正确的手机号")
+        val exists = memberDao.findByPhone(normalized)
+        if (exists != null && exists.id != id) error("这个手机号已被其他账号使用")
+        memberDao.updateProfile(id, displayName, normalized)
     }
 
     /* ---------------- 设置 ---------------- */
@@ -368,7 +509,7 @@ class MaisonRepository(private val db: AppDatabase) {
 
     suspend fun resetDemoData() {
         db.withTransaction {
-            cartDao.clear()
+            cartDao.clearAll()
             orderDao.clearItems()
             orderDao.clearOrders()
             reservationDao.clear()
@@ -378,6 +519,7 @@ class MaisonRepository(private val db: AppDatabase) {
             couponDao.clear()
             memberDao.clear()
             dishDao.clear()
+            settingDao.put(Setting(SettingsKeys.CURRENT_MEMBER_ID, ""))
         }
         seedIfEmpty()
     }

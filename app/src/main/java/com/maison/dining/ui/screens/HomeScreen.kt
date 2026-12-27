@@ -75,7 +75,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val dishes by repository.availableDishes.collectAsStateWithLifecycle(emptyList())
     val member by repository.member.collectAsStateWithLifecycle(null)
     val waiting by repository.waitingReservations.collectAsStateWithLifecycle(0)
-    val orderCount by repository.orderCount.collectAsStateWithLifecycle(0)
+    val orderCount by repository.myOrderCount.collectAsStateWithLifecycle(0)
 
     val signature = dishes.filter { it.signature }.take(4)
 

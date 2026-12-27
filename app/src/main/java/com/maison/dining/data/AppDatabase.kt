@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AiLog::class,
         Setting::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -91,6 +91,33 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v4 → v5：多账号。
+         * - 会员增加密码哈希 / 盐；老会员手机号去掉空格（默认密码 123456，由启动时补齐）；
+         * - 订单、优惠券、订座加 memberId，老数据全部归属 id=1 的账号；
+         * - 购物车改为「账号 + 菜品」联合主键，每个账号各有一份购物车。
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `members` ADD COLUMN `passwordHash` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `members` ADD COLUMN `passwordSalt` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE `members` SET phone = REPLACE(REPLACE(phone, ' ', ''), '-', '')")
+                db.execSQL("ALTER TABLE `orders` ADD COLUMN `memberId` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `coupons` ADD COLUMN `memberId` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `reservations` ADD COLUMN `memberId` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `cart_items_new` (" +
+                        "`memberId` INTEGER NOT NULL, " +
+                        "`dishId` TEXT NOT NULL, " +
+                        "`qty` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`memberId`, `dishId`))"
+                )
+                db.execSQL("INSERT OR REPLACE INTO `cart_items_new` (`memberId`, `dishId`, `qty`) SELECT 1, `dishId`, `qty` FROM `cart_items`")
+                db.execSQL("DROP TABLE `cart_items`")
+                db.execSQL("ALTER TABLE `cart_items_new` RENAME TO `cart_items`")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -98,7 +125,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "maison.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { instance = it }

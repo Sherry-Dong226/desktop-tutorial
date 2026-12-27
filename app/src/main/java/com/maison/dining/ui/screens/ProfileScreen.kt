@@ -1,5 +1,6 @@
 package com.maison.dining.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +27,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.EventSeat
 import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -47,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -76,10 +80,14 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
     var showOperatorLogin by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf<String?>(null) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
+    var showChangePassword by remember { mutableStateOf(false) }
+    var editError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     val repository = rememberRepository()
     val member by repository.member.collectAsStateWithLifecycle(null)
-    val orderCount by repository.orderCount.collectAsStateWithLifecycle(0)
+    val orderCount by repository.myOrderCount.collectAsStateWithLifecycle(0)
     val waiting by repository.waitingReservations.collectAsStateWithLifecycle(0)
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
@@ -100,7 +108,10 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
                     modifier = Modifier.padding(20.dp)
                 )
             } else {
-                MemberCard(data = data, onEdit = { editing = true })
+                MemberCard(data = data, onEdit = {
+                    editError = null
+                    editing = true
+                })
             }
         }
 
@@ -144,6 +155,15 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
                     }
                     Divider()
                     EntryRow("设置与关于", Icons.Filled.Settings) { onNavigate(Routes.SETTINGS) }
+                    Divider()
+                    EntryRow("修改密码", Icons.Filled.Lock) { showChangePassword = true }
+                    Divider()
+                    EntryRow(
+                        title = "退出登录",
+                        icon = Icons.Filled.Logout,
+                        tint = MaterialTheme.colorScheme.error,
+                        textColor = MaterialTheme.colorScheme.error
+                    ) { showLogoutConfirm = true }
                 }
             }
         }
@@ -164,11 +184,16 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
     if (editing && member != null) {
         EditMemberDialog(
             member = member!!,
+            externalError = editError,
             onDismiss = { editing = false },
             onSave = { name, phone ->
                 scope.launch {
-                    repository.updateMemberProfile(name, phone)
-                    editing = false
+                    runCatching { repository.updateMemberProfile(name, phone) }
+                        .onSuccess {
+                            editError = null
+                            editing = false
+                        }
+                        .onFailure { editError = it.message ?: "保存失败，请重试" }
                 }
             }
         )
@@ -179,6 +204,50 @@ fun ProfileScreen(onNavigate: (String) -> Unit) {
             onSuccess = {
                 showOperatorLogin = false
                 onNavigate(Routes.KITCHEN)
+            }
+        )
+    }
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            title = { Text("退出登录？", color = MaterialTheme.colorScheme.onBackground) },
+            text = {
+                Text(
+                    "退出后需要重新输入手机号和密码登录；本机里的订单、积分和优惠券不会删除，下次登录还能看到。",
+                    color = MaisonMuted
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutConfirm = false
+                    scope.launch { repository.logout() }
+                }) {
+                    Text(
+                        "退出登录",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text("取消", color = MaisonMuted)
+                }
+            }
+        )
+    }
+    if (showChangePassword) {
+        ChangePasswordDialog(
+            onDismiss = { showChangePassword = false },
+            onChange = { old, new, done ->
+                scope.launch {
+                    val result = repository.changePassword(old, new)
+                    done(result.exceptionOrNull()?.message)
+                    if (result.isSuccess) {
+                        Toast.makeText(context, "密码已修改", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         )
     }
@@ -286,7 +355,13 @@ private fun MemberCard(data: Member, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun EntryRow(title: String, icon: ImageVector, onClick: () -> Unit) {
+private fun EntryRow(
+    title: String,
+    icon: ImageVector,
+    tint: Color = MaisonGold,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -294,12 +369,12 @@ private fun EntryRow(title: String, icon: ImageVector, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaisonGold, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = textColor,
             modifier = Modifier.weight(1f)
         )
         Icon(
@@ -324,6 +399,7 @@ private fun Divider() {
 @Composable
 private fun EditMemberDialog(
     member: Member,
+    externalError: String? = null,
     onDismiss: () -> Unit,
     onSave: (String, String) -> Unit
 ) {
@@ -369,9 +445,10 @@ private fun EditMemberDialog(
                         cursorColor = MaisonGold
                     )
                 )
-                if (error != null) {
+                val shownError = error ?: externalError
+                if (shownError != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -383,6 +460,110 @@ private fun EditMemberDialog(
                     onSave(name, phone)
                 }
             }) { Text("保存", color = MaisonGold, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消", color = MaisonMuted) }
+        }
+    )
+}
+
+@Composable
+private fun ChangePasswordDialog(
+    onDismiss: () -> Unit,
+    onChange: (String, String, (String?) -> Unit) -> Unit
+) {
+    var old by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        title = { Text("修改密码", color = MaterialTheme.colorScheme.onBackground) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = old,
+                    onValueChange = { old = it.take(32) },
+                    label = { Text("当前密码", color = MaisonMuted) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaisonGold,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        cursorColor = MaisonGold
+                    )
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = new,
+                    onValueChange = { new = it.take(32) },
+                    label = { Text("新密码（至少 6 位）", color = MaisonMuted) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaisonGold,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        cursorColor = MaisonGold
+                    )
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { confirm = it.take(32) },
+                    label = { Text("确认新密码", color = MaisonMuted) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaisonGold,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        cursorColor = MaisonGold
+                    )
+                )
+                if (error != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        error!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !saving,
+                onClick = {
+                    if (saving) return@TextButton
+                    when {
+                        old.isBlank() -> error = "请输入当前密码"
+                        new.length < 6 -> error = "新密码至少 6 位"
+                        new != confirm -> error = "两次输入的新密码不一致"
+                        else -> {
+                            error = null
+                            saving = true
+                            onChange(old, new) { message ->
+                                saving = false
+                                if (message != null) error = message else onDismiss()
+                            }
+                        }
+                    }
+                }
+            ) { Text("保存", color = MaisonGold, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消", color = MaisonMuted) }

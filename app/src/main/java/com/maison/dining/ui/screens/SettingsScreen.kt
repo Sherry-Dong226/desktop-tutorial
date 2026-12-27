@@ -60,7 +60,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val settings by repository.settings.collectAsStateWithLifecycle(emptyList())
     val logs by repository.aiLogs.collectAsStateWithLifecycle(emptyList())
     val dishes by repository.dishes.collectAsStateWithLifecycle(emptyList())
-    val orders by repository.orders.collectAsStateWithLifecycle(emptyList())
+    val orders by repository.allOrders.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
 
     val savedConfig = remember(settings) {

@@ -1,17 +1,17 @@
 # MAISON 私宴 · 高端餐厅数字化平台（Android）
 
 <p align="center">
-  <a href="https://sherry-dong226.github.io/desktop-tutorial/maison-v2.1.0.apk">
+  <a href="https://sherry-dong226.github.io/desktop-tutorial/maison-v2.2.0.apk">
     <img src="docs/qr-download.png" width="300" alt="扫码下载 MAISON 私宴 APK 安装包" />
   </a>
 </p>
 
 > **交付物：可安装的 Android APK**（原生应用，非网页 / 非小程序 / 非 H5）
 > - 扫码（上方二维码）→ 直接下载 APK 安装包
-> - 镜像直链：https://sherry-dong226.github.io/desktop-tutorial/maison-v2.1.0.apk
-> - GitHub 直链：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk
-> - Release 页：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0
-> - 包名 `com.maison.dining` · versionName 2.1.0 / versionCode 19 · minSdk 26（Android 8.0+）· targetSdk 34 · 已签名
+> - 镜像直链：https://sherry-dong226.github.io/desktop-tutorial/maison-v2.2.0.apk
+> - GitHub 直链：https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.2.0/MAISON-v2.2.0.apk
+> - Release 页：https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.2.0
+> - 包名 `com.maison.dining` · versionName 2.2.0 / versionCode 20 · minSdk 26（Android 8.0+）· targetSdk 34 · 已签名
 
 
 
@@ -21,18 +21,19 @@
 MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅的「点餐、订座、会员、后厨管理」做成本地可用的闭环，并用 **AI 侍酒师** 根据人数、预算、口味与忌口，从门店在售菜单中生成一套可解释的套餐。
 
 - 技术栈：Kotlin 2.0 · Jetpack Compose · Room(SQLite) · OkHttp · Navigation Compose
-- 数据：全部保存在本机 Room 数据库（8 张表），关闭应用不丢失
+- 数据：全部保存在本机 Room 数据库（11 张表），关闭应用不丢失
 - AI：OpenAI 兼容接口（默认 DeepSeek `deepseek-chat`），返回结构化 JSON；失败可重试并自动记录日志；推荐时只从「在售且未沽清」的菜里挑
-- 安装包：[GitHub Releases v2.1.0](https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.1.0)（[直链下载](https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.1.0/MAISON-v2.1.0.apk)）
+- 安装包：[GitHub Releases v2.2.0](https://github.com/Sherry-Dong226/desktop-tutorial/releases/tag/v2.2.0)（[直链下载](https://github.com/Sherry-Dong226/desktop-tutorial/releases/download/v2.2.0/MAISON-v2.2.0.apk)）
 
 ## 功能模块
 
 | 模块 | 主要功能 |
 | --- | --- |
+| 账号 | 手机号 + 密码登录 / 注册新账号（手机号唯一、密码至少 6 位）/ 退出登录 / 修改密码；密码用随机盐 + SHA-256 只存本机；**每个账号的订单、积分、优惠券、订座、购物车互相独立**，后厨看板仍看全店 |
 | 点餐与订单 | 分类浏览 / 搜索、**菜品详情（大图 + 3–4 行介绍）与星级评分**、菜品实拍图（40 张本地图，覆盖 40 道菜）、购物车增删改、备注、堂食或外带、下单、订单列表与详情、订单状态流转、取消与删除、**完成订单评价（星级 + 标签 + 文字）** |
 | AI 侍酒师 | 填写用餐条件 → 调用大模型 → 结构化套餐（含每道菜推荐理由与配饮）→ 一键加入购物车 → 下单；支持多轮「再调一版」；**可直接向侍酒师自由提问**（菜品、酒水、搭配、忌口、上菜顺序，带上下文）；调用日志可查 |
 | 订座 | 3 家门店、日期 / 时段 / 人数 / 备注；**按大桌 / 中桌 / 小桌实时显示剩余桌位**（满位自动禁用），提交后本地保存，可标记到店或取消 |
-| 会员 | 积分、累计消费、等级（Maison / Signature / L'Étoile）与升级进度，会员资料可编辑；**积分兑换优惠券**，结算时抵扣 |
+| 会员 | 当前登录账号的积分、累计消费、等级（Maison / Signature / L'Étoile）与升级进度，资料可编辑；**积分兑换优惠券**，结算时抵扣；「修改密码」「退出登录」 |
 | 后厨管理 | **今日营业总额、今日销量、每道菜今日售出份数**； 菜品新增 / 编辑 / 删除 / 上下架 / 设为招牌、**今日沽清（售罄拦截）**、**顾客评分**、**近 7 天营业额趋势图**，改动立即反映到菜单；**需店长密码验证** |
 | 店长视角 | 后厨管理与 **AI 经营简报**只对经营者开放：**每次进入都要输入店长密码**，离开后厨自动上锁；简报为结构化输出（结论 + 趋势解读 + 3 条数据发现 + 3 条建议动作），并配**近 7 天营业额折线图**与**今日销量 Top5 条形图** |
 | 订单 | **小票分享**：写入剪贴板 + 有接收方时打开系统分享面板 |
@@ -42,9 +43,9 @@ MAISON 私宴是一个可安装的原生 Android 应用：把高端法式餐厅�
 
 `dishes`、`cart_items`、`orders`、`order_items`、`reservations`、`members`、`reviews`、`dish_ratings`、`coupons`、`ai_logs`、`settings`
 
-数据库版本 4 起累计提供 `MIGRATION_1_2` / `MIGRATION_2_3` / `MIGRATION_3_4`：依次新增 `dishes.soldOut` 与 `reviews`、`dishes.detail` 与 `dish_ratings`、`orders.discount`/`orders.couponId` 与 `coupons`，老版本覆盖安装不会丢数据。
+数据库版本 5 起累计提供 `MIGRATION_1_2` / `MIGRATION_2_3` / `MIGRATION_3_4` / `MIGRATION_4_5`：依次新增 `dishes.soldOut` 与 `reviews`、`dishes.detail` 与 `dish_ratings`、`orders.discount`/`orders.couponId` 与 `coupons`、**本机多账号字段**（`members.passwordHash`/`passwordSalt`、`orders`/`reservations`/`coupons` 的 `memberId`、购物车改为 `memberId + dishId` 联合主键），老版本覆盖安装不会丢数据；原账号的数据完整保留，并自动补上默认密码 `123456`。
 
-首次启动自动写入 40 道示例菜（含 `assets/images/dishes` 下的 40 张菜品实拍图）与 1 位会员，之后所有数据都从数据库读写。
+首次启动先写入 40 道示例菜（含 `assets/images/dishes` 下的 40 张菜品实拍图）与 1 个示例账号（手机号 `13800008866` / 密码 `123456`）；首次打开会先进入登录页，可登录示例账号或直接注册新账号，之后所有数据都从数据库读写。
 
 ## AI 流程
 
@@ -129,13 +130,14 @@ git push -u origin main
 ```
 
 > `keystore.properties`、`*.jks`、`local.properties` 已在 `.gitignore` 中，签名文件不会上传。
-> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v2.1.0.apk`。
+> 如需把安装包同时放到 GitHub Release：进入仓库 → Releases → Draft a new release → 上传 `release/MAISON-私宴-v2.2.0.apk`。
 
 ## 版本
 
 - v1.0.0：点餐、订单、订座、会员、后厨管理、AI 侍酒师、设置
 - v1.1.0：AI 多轮调整、菜单搜索与空状态、数据看板
 - v1.2.0：异常处理与体验打磨、菜品实拍配图（16 张图覆盖 18 道菜）与老库图片迁移、签名安装包与文档
+- v2.2.0：新增**本机多账号**：手机号 + 密码登录 / 注册新账号 / 退出登录 / 修改密码；每个账号的订单、积分、优惠券、订座、购物车独立（`MIGRATION_4_5`，老数据归原账号）；后厨看板仍看全店
 - v2.1.0：AI 经营简报改为**结构化输出 + 图表**：近 7 天营业额折线图、今日销量 Top5 条形图，模型给出「一句话结论 / 趋势解读 / 3 条数据发现 / 3 条建议动作」，数据引用具体数字
 - v2.0.1：收紧店长权限——**每次进入后厨都要输密码**（此前解锁后本次运行内不再询问），离开后厨自动上锁
 - v2.0.0：后厨看板新增**今日营业总额 / 今日销量**，每道菜显示**今日售出份数**；AI 侍酒师新增**自由提问**（菜品、酒水、搭配、忌口都能问，带上下文）；订座页按**大/中/小桌显示剩余桌位**，满位自动禁用

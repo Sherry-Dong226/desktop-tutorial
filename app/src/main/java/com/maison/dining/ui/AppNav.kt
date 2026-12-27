@@ -1,6 +1,9 @@
 package com.maison.dining.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
@@ -15,7 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -25,12 +30,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maison.dining.ui.screens.AiScreen
 import com.maison.dining.ui.screens.CartScreen
 import com.maison.dining.ui.screens.CheckoutScreen
 import com.maison.dining.ui.screens.CouponsScreen
 import com.maison.dining.ui.screens.HomeScreen
 import com.maison.dining.ui.screens.KitchenScreen
+import com.maison.dining.ui.screens.LoginScreen
 import com.maison.dining.ui.screens.MenuScreen
 import com.maison.dining.ui.screens.OrderDetailScreen
 import com.maison.dining.ui.screens.OrdersScreen
@@ -84,6 +91,32 @@ private fun NavHostController.goTab(route: String) {
 
 @Composable
 fun MaisonApp() {
+    val repository = rememberRepository()
+    val ready by repository.ready.collectAsStateWithLifecycle()
+    val member by repository.member.collectAsStateWithLifecycle(null)
+    when {
+        !ready -> LoadingScreen()
+        member == null -> LoginScreen()
+        else -> key(member?.id) { MainApp() }
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "正在加载…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaisonMuted
+        )
+    }
+}
+
+@Composable
+private fun MainApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route

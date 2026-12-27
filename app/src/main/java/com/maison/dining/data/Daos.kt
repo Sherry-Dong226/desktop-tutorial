@@ -87,27 +87,34 @@ interface DishDao {
 @Dao
 interface CartDao {
     @Transaction
-    @Query("SELECT * FROM cart_items")
-    fun observeLines(): Flow<List<CartLine>>
+    @Query("SELECT * FROM cart_items WHERE memberId = :memberId")
+    fun observeLines(memberId: Long): Flow<List<CartLine>>
 
     @Transaction
-    @Query("SELECT * FROM cart_items")
-    suspend fun lines(): List<CartLine>
+    @Query("SELECT * FROM cart_items WHERE memberId = :memberId")
+    suspend fun lines(memberId: Long): List<CartLine>
 
-    @Query("SELECT COALESCE(SUM(qty), 0) FROM cart_items")
-    fun observeQty(): Flow<Int>
+    @Query("SELECT COALESCE(SUM(qty), 0) FROM cart_items WHERE memberId = :memberId")
+    fun observeQty(memberId: Long): Flow<Int>
 
-    @Query("SELECT * FROM cart_items WHERE dishId = :dishId")
-    suspend fun find(dishId: String): CartItem?
+    @Query("SELECT * FROM cart_items WHERE memberId = :memberId AND dishId = :dishId")
+    suspend fun find(memberId: Long, dishId: String): CartItem?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: CartItem)
 
+    @Query("DELETE FROM cart_items WHERE memberId = :memberId AND dishId = :dishId")
+    suspend fun remove(memberId: Long, dishId: String)
+
+    /** 菜品被店长删除时，清掉所有账号购物车里的这道菜。 */
     @Query("DELETE FROM cart_items WHERE dishId = :dishId")
-    suspend fun remove(dishId: String)
+    suspend fun removeForAll(dishId: String)
+
+    @Query("DELETE FROM cart_items WHERE memberId = :memberId")
+    suspend fun clear(memberId: Long)
 
     @Query("DELETE FROM cart_items")
-    suspend fun clear()
+    suspend fun clearAll()
 }
 
 @Dao
@@ -115,6 +122,11 @@ interface OrderDao {
     @Transaction
     @Query("SELECT * FROM orders ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<OrderWithItems>>
+
+    /** 某个账号自己的订单。 */
+    @Transaction
+    @Query("SELECT * FROM orders WHERE memberId = :memberId ORDER BY createdAt DESC")
+    fun observeByMember(memberId: Long): Flow<List<OrderWithItems>>
 
     @Transaction
     @Query("SELECT * FROM orders WHERE id = :id")
@@ -141,6 +153,9 @@ interface OrderDao {
 
     @Query("SELECT COUNT(*) FROM orders")
     fun observeOrderCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM orders WHERE memberId = :memberId")
+    fun observeOrderCountByMember(memberId: Long): Flow<Int>
 
     @Query("SELECT COALESCE(SUM(total), 0) FROM orders WHERE status != '已取消'")
     fun observeRevenue(): Flow<Int>
@@ -180,6 +195,9 @@ interface ReservationDao {
     @Query("SELECT * FROM reservations ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<Reservation>>
 
+    @Query("SELECT * FROM reservations WHERE memberId = :memberId ORDER BY createdAt DESC")
+    fun observeByMember(memberId: Long): Flow<List<Reservation>>
+
     @Insert
     suspend fun insert(reservation: Reservation): Long
 
@@ -198,26 +216,49 @@ interface ReservationDao {
     @Query("SELECT COUNT(*) FROM reservations WHERE status = '待到店'")
     fun observeWaitingCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM reservations WHERE status = '待到店' AND memberId = :memberId")
+    fun observeWaitingCountByMember(memberId: Long): Flow<Int>
+
     @Query("DELETE FROM reservations")
     suspend fun clear()
 }
 
 @Dao
 interface MemberDao {
-    @Query("SELECT * FROM members WHERE id = 1")
-    fun observe(): Flow<Member?>
+    /** 当前登录账号：由 settings 里的 current_member_id 指向 members.id。 */
+    @Query(
+        "SELECT m.* FROM members m INNER JOIN settings s " +
+            "ON s.key = 'current_member_id' AND s.value = CAST(m.id AS TEXT)"
+    )
+    fun observeCurrent(): Flow<Member?>
 
-    @Query("SELECT * FROM members WHERE id = 1")
-    suspend fun get(): Member?
+    @Query("SELECT * FROM members WHERE id = :id")
+    suspend fun getById(id: Int): Member?
+
+    @Query("SELECT * FROM members WHERE phone = :phone LIMIT 1")
+    suspend fun findByPhone(phone: String): Member?
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM members")
+    suspend fun maxId(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(member: Member)
 
-    @Query("UPDATE members SET points = MAX(0, points + :points), totalSpend = MAX(0, totalSpend + :spend) WHERE id = 1")
-    suspend fun addPoints(points: Int, spend: Int)
+    @Query("UPDATE members SET points = MAX(0, points + :points), totalSpend = MAX(0, totalSpend + :spend) WHERE id = :id")
+    suspend fun addPoints(id: Int, points: Int, spend: Int)
 
-    @Query("UPDATE members SET name = :name, phone = :phone WHERE id = 1")
-    suspend fun updateProfile(name: String, phone: String)
+    @Query("UPDATE members SET name = :name, phone = :phone WHERE id = :id")
+    suspend fun updateProfile(id: Int, name: String, phone: String)
+
+    @Query("UPDATE members SET passwordHash = :hash, passwordSalt = :salt WHERE id = :id")
+    suspend fun updatePassword(id: Int, hash: String, salt: String)
+
+    /** 老版本升级：给没有密码的账号补上默认密码（123456）。 */
+    @Query("UPDATE members SET passwordHash = :hash, passwordSalt = :salt WHERE passwordHash = ''")
+    suspend fun fillDefaultPassword(hash: String, salt: String)
+
+    @Query("SELECT COUNT(*) FROM members")
+    suspend fun count(): Int
 
     @Query("DELETE FROM members")
     suspend fun clear()
@@ -282,8 +323,14 @@ interface CouponDao {
     @Query("SELECT * FROM coupons ORDER BY status = '可用' DESC, createdAt DESC")
     fun observeAll(): Flow<List<Coupon>>
 
+    @Query("SELECT * FROM coupons WHERE memberId = :memberId ORDER BY status = '可用' DESC, createdAt DESC")
+    fun observeByMember(memberId: Long): Flow<List<Coupon>>
+
     @Query("SELECT * FROM coupons WHERE status = :status ORDER BY createdAt DESC")
     fun observeByStatus(status: String): Flow<List<Coupon>>
+
+    @Query("SELECT * FROM coupons WHERE memberId = :memberId AND status = :status ORDER BY createdAt DESC")
+    fun observeByMemberAndStatus(memberId: Long, status: String): Flow<List<Coupon>>
 
     @Query("SELECT * FROM coupons WHERE id = :id")
     suspend fun find(id: Long): Coupon?

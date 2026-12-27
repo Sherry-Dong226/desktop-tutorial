@@ -313,9 +313,11 @@ object SeedData {
     fun member(): Member = Member(
         id = 1,
         name = "董馨然",
-        phone = "138 0000 8866",
+        phone = "13800008866",
         points = 1280,
         totalSpend = 9600,
-        joinedAt = System.currentTimeMillis()
+        joinedAt = System.currentTimeMillis(),
+        passwordHash = AccountCrypto.defaultHash(),
+        passwordSalt = AccountCrypto.DEFAULT_SALT
     )
 }
